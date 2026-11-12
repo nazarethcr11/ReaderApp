@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.example.book_reader"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler exige compilar contra la API 37 (Flutter usa 36 por defecto).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -19,7 +20,8 @@ android {
         applicationId = "com.example.book_reader"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Android 8.0: mínimo acordado para MiLector.
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

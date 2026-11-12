@@ -1,7 +1,20 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Android 8–10: lectura del almacenamiento compartido. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+    <!-- Android 11+: acceso a todos los archivos (app de uso personal, no va a Play Store). -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <!-- requestLegacyExternalStorage: en Android 10 permite leer por ruta con READ_EXTERNAL_STORAGE. -->
     <application
-        android:label="book_reader"
+        android:label="MiLector"
         android:name="${applicationName}"
+        android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -20,9 +33,173 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Sin esto Flutter pasa la URI de los intents VIEW a go_router como si
+                 fuera una ruta de la app. Los archivos recibidos los gestiona
+                 MainActivity por el canal "milector/plataforma". -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+
+            <!-- "Abrir con…" (1/3): por tipo MIME. Cubre a los gestores de archivos
+                 que informan bien del tipo. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <!-- epub -->
+                <data android:mimeType="application/epub+zip"/>
+                <!-- pdf -->
+                <data android:mimeType="application/pdf"/>
+                <!-- doc / docx -->
+                <data android:mimeType="application/msword"/>
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document"/>
+                <!-- txt -->
+                <data android:mimeType="text/plain"/>
+                <!-- mobi / azw3 -->
+                <data android:mimeType="application/x-mobipocket-ebook"/>
+                <data android:mimeType="application/vnd.amazon.ebook"/>
+                <data android:mimeType="application/vnd.amazon.mobi8-ebook"/>
+                <data android:mimeType="application/x-mobi8-ebook"/>
+                <!-- fb2 -->
+                <data android:mimeType="application/x-fictionbook+xml"/>
+                <data android:mimeType="application/x-fictionbook"/>
+                <data android:mimeType="text/fb2+xml"/>
+                <!-- chm -->
+                <data android:mimeType="application/vnd.ms-htmlhelp"/>
+                <data android:mimeType="application/x-chm"/>
+                <!-- odt -->
+                <data android:mimeType="application/vnd.oasis.opendocument.text"/>
+                <!-- cbz / cbr -->
+                <data android:mimeType="application/vnd.comicbook+zip"/>
+                <data android:mimeType="application/x-cbz"/>
+                <data android:mimeType="application/vnd.comicbook-rar"/>
+                <data android:mimeType="application/x-cbr"/>
+            </intent-filter>
+
+            <!-- "Abrir con…" (2/3): por extensión, con cualquier tipo MIME. Cubre a los
+                 gestores que mandan un tipo genérico (application/octet-stream).
+                 pathSuffix funciona en Android 12+; en versiones anteriores se usa
+                 pathPattern, que necesita una variante por cada punto extra en la ruta. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:host="*"/>
+                <data android:mimeType="*/*"/>
+                <data android:pathSuffix=".epub" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.epub"/>
+                <data android:pathPattern=".*\\..*\\.epub"/>
+                <data android:pathPattern=".*\\..*\\..*\\.epub"/>
+                <data android:pathSuffix=".pdf" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.pdf"/>
+                <data android:pathPattern=".*\\..*\\.pdf"/>
+                <data android:pathPattern=".*\\..*\\..*\\.pdf"/>
+                <data android:pathSuffix=".doc" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.doc"/>
+                <data android:pathPattern=".*\\..*\\.doc"/>
+                <data android:pathPattern=".*\\..*\\..*\\.doc"/>
+                <data android:pathSuffix=".docx" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.docx"/>
+                <data android:pathPattern=".*\\..*\\.docx"/>
+                <data android:pathPattern=".*\\..*\\..*\\.docx"/>
+                <data android:pathSuffix=".txt" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.txt"/>
+                <data android:pathPattern=".*\\..*\\.txt"/>
+                <data android:pathPattern=".*\\..*\\..*\\.txt"/>
+                <data android:pathSuffix=".mobi" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.mobi"/>
+                <data android:pathPattern=".*\\..*\\.mobi"/>
+                <data android:pathPattern=".*\\..*\\..*\\.mobi"/>
+                <data android:pathSuffix=".azw3" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.azw3"/>
+                <data android:pathPattern=".*\\..*\\.azw3"/>
+                <data android:pathPattern=".*\\..*\\..*\\.azw3"/>
+                <data android:pathSuffix=".fb2" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.fb2"/>
+                <data android:pathPattern=".*\\..*\\.fb2"/>
+                <data android:pathPattern=".*\\..*\\..*\\.fb2"/>
+                <data android:pathSuffix=".chm" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.chm"/>
+                <data android:pathPattern=".*\\..*\\.chm"/>
+                <data android:pathPattern=".*\\..*\\..*\\.chm"/>
+                <data android:pathSuffix=".odt" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.odt"/>
+                <data android:pathPattern=".*\\..*\\.odt"/>
+                <data android:pathPattern=".*\\..*\\..*\\.odt"/>
+                <data android:pathSuffix=".cbz" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.cbz"/>
+                <data android:pathPattern=".*\\..*\\.cbz"/>
+                <data android:pathPattern=".*\\..*\\..*\\.cbz"/>
+                <data android:pathSuffix=".cbr" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.cbr"/>
+                <data android:pathPattern=".*\\..*\\.cbr"/>
+                <data android:pathPattern=".*\\..*\\..*\\.cbr"/>
+            </intent-filter>
+
+            <!-- "Abrir con…" (3/3): por extensión cuando el intent no trae tipo MIME. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:host="*"/>
+                <data android:pathSuffix=".epub" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.epub"/>
+                <data android:pathPattern=".*\\..*\\.epub"/>
+                <data android:pathPattern=".*\\..*\\..*\\.epub"/>
+                <data android:pathSuffix=".pdf" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.pdf"/>
+                <data android:pathPattern=".*\\..*\\.pdf"/>
+                <data android:pathPattern=".*\\..*\\..*\\.pdf"/>
+                <data android:pathSuffix=".doc" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.doc"/>
+                <data android:pathPattern=".*\\..*\\.doc"/>
+                <data android:pathPattern=".*\\..*\\..*\\.doc"/>
+                <data android:pathSuffix=".docx" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.docx"/>
+                <data android:pathPattern=".*\\..*\\.docx"/>
+                <data android:pathPattern=".*\\..*\\..*\\.docx"/>
+                <data android:pathSuffix=".txt" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.txt"/>
+                <data android:pathPattern=".*\\..*\\.txt"/>
+                <data android:pathPattern=".*\\..*\\..*\\.txt"/>
+                <data android:pathSuffix=".mobi" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.mobi"/>
+                <data android:pathPattern=".*\\..*\\.mobi"/>
+                <data android:pathPattern=".*\\..*\\..*\\.mobi"/>
+                <data android:pathSuffix=".azw3" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.azw3"/>
+                <data android:pathPattern=".*\\..*\\.azw3"/>
+                <data android:pathPattern=".*\\..*\\..*\\.azw3"/>
+                <data android:pathSuffix=".fb2" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.fb2"/>
+                <data android:pathPattern=".*\\..*\\.fb2"/>
+                <data android:pathPattern=".*\\..*\\..*\\.fb2"/>
+                <data android:pathSuffix=".chm" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.chm"/>
+                <data android:pathPattern=".*\\..*\\.chm"/>
+                <data android:pathPattern=".*\\..*\\..*\\.chm"/>
+                <data android:pathSuffix=".odt" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.odt"/>
+                <data android:pathPattern=".*\\..*\\.odt"/>
+                <data android:pathPattern=".*\\..*\\..*\\.odt"/>
+                <data android:pathSuffix=".cbz" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.cbz"/>
+                <data android:pathPattern=".*\\..*\\.cbz"/>
+                <data android:pathPattern=".*\\..*\\..*\\.cbz"/>
+                <data android:pathSuffix=".cbr" tools:targetApi="s"/>
+                <data android:pathPattern=".*\\.cbr"/>
+                <data android:pathPattern=".*\\..*\\.cbr"/>
+                <data android:pathPattern=".*\\..*\\..*\\.cbr"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
