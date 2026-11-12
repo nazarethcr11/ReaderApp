@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/library/presentation/biblioteca_screen.dart';
+import '../../features/library/presentation/coleccion_screen.dart';
 import '../../features/library/presentation/colecciones_screen.dart';
 import '../../features/library/presentation/recientes_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/permiso_denegado_screen.dart';
 import '../../features/reader/presentation/archivo_recibido_screen.dart';
+import '../../features/reader/presentation/lector_pendiente_screen.dart';
 import '../../features/settings/presentation/ajustes_screen.dart';
 import '../storage/acceso_almacenamiento.dart';
 import '../storage/archivo_recibido.dart';
@@ -70,6 +72,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             ArchivoRecibidoScreen(archivo: state.extra! as ArchivoRecibido),
       ),
+      GoRoute(
+        path: Rutas.lectorPatron,
+        // Un id no numérico se trata como libro inexistente (-1).
+        builder: (context, state) => LectorPendienteScreen(
+          libroId: int.tryParse(state.pathParameters['id']!) ?? -1,
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             ShellPrincipal(navigationShell: navigationShell),
@@ -95,6 +104,15 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Rutas.colecciones,
                 builder: (context, state) => const ColeccionesScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) => ColeccionScreen(
+                      coleccionId:
+                          int.tryParse(state.pathParameters['id']!) ?? -1,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

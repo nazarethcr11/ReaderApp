@@ -7,6 +7,14 @@ abstract final class ClavesPreferencias {
   static const onboardingCompletado = 'onboarding_completado';
   static const soloCarpetas = 'solo_carpetas';
   static const modoTema = 'modo_tema';
+
+  static const escaneoExcluirOcultas = 'escaneo_excluir_ocultas';
+  static const escaneoExcluirNomedia = 'escaneo_excluir_nomedia';
+  static const escaneoExcluirAndroid = 'escaneo_excluir_android';
+  static const escaneoIgnorarTxtPequenos = 'escaneo_ignorar_txt_pequenos';
+
+  static const bibliotecaVista = 'biblioteca_vista';
+  static const bibliotecaOrden = 'biblioteca_orden';
 }
 
 /// Lectura y escritura de ajustes clave-valor.

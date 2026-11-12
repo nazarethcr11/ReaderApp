@@ -42,6 +42,7 @@ class MainActivity : FlutterActivity() {
                     resultado.success(archivoInicial)
                     archivoInicial = null
                 }
+                "infoAlmacenamiento" -> resultado.success(infoAlmacenamiento())
                 "elegirCarpeta" -> elegirCarpeta(resultado)
                 "liberarCarpeta" -> {
                     liberarCarpeta(llamada.argument<String>("uri"))
@@ -107,6 +108,20 @@ class MainActivity : FlutterActivity() {
             "mime" to mime,
             "tamano" to tamano,
         )
+    }
+
+    /**
+     * Raíces de almacenamiento visibles para el usuario (interno y tarjetas SD)
+     * y carpeta privada de la app. Cada volumen expone una carpeta
+     * ".../Android/data/<paquete>/files"; su raíz es lo que queda antes.
+     */
+    private fun infoAlmacenamiento(): Map<String, Any?> {
+        val raices = getExternalFilesDirs(null).filterNotNull().mapNotNull { carpeta ->
+            val ruta = carpeta.absolutePath
+            val corte = ruta.indexOf("/Android/data/")
+            if (corte > 0) ruta.substring(0, corte) else null
+        }
+        return mapOf("raices" to raices, "directorioDatos" to filesDir.absolutePath)
     }
 
     private fun elegirCarpeta(resultado: MethodChannel.Result) {

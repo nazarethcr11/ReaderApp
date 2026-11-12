@@ -8,6 +8,13 @@ abstract final class Rutas {
   static const onboarding = '/bienvenida';
   static const permisoDenegado = '/permiso-denegado';
 
+  /// Lector de un libro de la biblioteca.
+  static const lectorPatron = '/reader/:id';
+  static String lector(int libroId) => '/reader/$libroId';
+
+  /// Libros de una colección (subruta de [colecciones]).
+  static String coleccion(int coleccionId) => '$colecciones/$coleccionId';
+
   /// Archivo recibido por "Abrir con…". Necesita un `ArchivoRecibido` en `extra`.
   static const archivoRecibido = '/archivo-recibido';
 }

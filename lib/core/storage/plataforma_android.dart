@@ -5,6 +5,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'archivo_recibido.dart';
 
+/// Dónde están los archivos del usuario y dónde guarda la app los suyos.
+class InfoAlmacenamiento {
+  const InfoAlmacenamiento({
+    required this.raices,
+    required this.directorioDatos,
+  });
+
+  /// Rutas raíz a escanear: almacenamiento interno y tarjetas SD montadas.
+  final List<String> raices;
+
+  /// Carpeta privada de la app (para la caché de portadas).
+  final String directorioDatos;
+}
+
 /// Puente con el código nativo de Android (ver `MainActivity.kt`).
 class PlataformaAndroid {
   PlataformaAndroid() {
@@ -38,6 +52,17 @@ class PlataformaAndroid {
     return CarpetaElegida(
       uri: mapa['uri']! as String,
       nombre: mapa['nombre']! as String,
+    );
+  }
+
+  /// Raíces de almacenamiento (interno y tarjeta SD) y carpeta de datos.
+  Future<InfoAlmacenamiento> infoAlmacenamiento() async {
+    final mapa = await _canal.invokeMapMethod<Object?, Object?>(
+      'infoAlmacenamiento',
+    );
+    return InfoAlmacenamiento(
+      raices: (mapa!['raices']! as List<Object?>).cast<String>(),
+      directorioDatos: mapa['directorioDatos']! as String,
     );
   }
 

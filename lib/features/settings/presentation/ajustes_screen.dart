@@ -4,6 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/storage/acceso_almacenamiento.dart';
 import '../../../core/storage/carpetas_repository.dart';
+import '../../library/data/biblioteca_repository.dart';
+import '../../library/data/config_escaneo.dart';
+import '../../library/data/escaner/modelos_escaneo.dart';
+import '../../library/data/servicio_escaneo.dart';
 import 'modo_tema_provider.dart';
 
 /// Pestaña Ajustes: apariencia y acceso al almacenamiento.
@@ -26,6 +30,11 @@ class AjustesScreen extends ConsumerWidget {
     final modoTema = ref.watch(modoTemaProvider);
     final acceso = ref.watch(accesoProvider).value;
     final carpetas = ref.watch(carpetasProvider);
+    final config = ref.watch(configEscaneoProvider).value;
+    final escaneo = ref.watch(escaneoProvider);
+    final quitados = ref.watch(numQuitadosProvider).value ?? 0;
+    void cambiarConfig(ConfigEscaneo nueva) =>
+        ref.read(configEscaneoProvider.notifier).cambiar(nueva);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
@@ -82,6 +91,63 @@ class AjustesScreen extends ConsumerWidget {
                           ref.read(accesoProvider.notifier).solicitarPermiso(),
                       child: const Text('Conceder'),
                     ),
+            ),
+          const _TituloSeccion('Escaneo de libros'),
+          if (config != null) ...[
+            SwitchListTile(
+              title: const Text('Excluir carpetas y archivos ocultos'),
+              subtitle: const Text('Los que empiezan por punto'),
+              value: config.excluirOcultas,
+              onChanged: (v) =>
+                  cambiarConfig(config.copiarCon(excluirOcultas: v)),
+            ),
+            SwitchListTile(
+              title: const Text('Excluir carpetas con .nomedia'),
+              value: config.excluirNomedia,
+              onChanged: (v) =>
+                  cambiarConfig(config.copiarCon(excluirNomedia: v)),
+            ),
+            SwitchListTile(
+              title: const Text('Excluir carpetas de sistema'),
+              subtitle: const Text('Android/data y Android/obb'),
+              value: config.excluirAndroid,
+              onChanged: (v) =>
+                  cambiarConfig(config.copiarCon(excluirAndroid: v)),
+            ),
+            SwitchListTile(
+              title: const Text('Ignorar .txt de menos de 2 KB'),
+              subtitle: const Text('Suelen ser registros de otras apps'),
+              value: config.ignorarTxtPequenos,
+              onChanged: (v) =>
+                  cambiarConfig(config.copiarCon(ignorarTxtPequenos: v)),
+            ),
+          ],
+          ListTile(
+            leading: const Icon(Icons.refresh),
+            title: const Text('Volver a escanear ahora'),
+            subtitle: Text(
+              escaneo.enCurso
+                  ? escaneo.mensaje
+                  : escaneo.error ??
+                        escaneo.resumen ??
+                        'Los cambios de arriba se aplican al escanear',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            enabled: !escaneo.enCurso,
+            onTap: () => ref.read(escaneoProvider.notifier).escanear(),
+          ),
+          if (quitados > 0)
+            ListTile(
+              leading: const Icon(Icons.visibility_outlined),
+              title: const Text('Restaurar libros quitados'),
+              subtitle: Text(
+                quitados == 1
+                    ? '1 libro quitado de la biblioteca'
+                    : '$quitados libros quitados de la biblioteca',
+              ),
+              onTap: () =>
+                  ref.read(bibliotecaRepositoryProvider).restaurarQuitados(),
             ),
           const _TituloSeccion('Carpetas añadidas'),
           ...carpetas.when(

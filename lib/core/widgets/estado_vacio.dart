@@ -7,11 +7,15 @@ class EstadoVacio extends StatelessWidget {
     required this.icono,
     required this.titulo,
     required this.mensaje,
+    this.accion,
   });
 
   final IconData icono;
   final String titulo;
   final String mensaje;
+
+  /// Botón opcional bajo el mensaje.
+  final Widget? accion;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +41,7 @@ class EstadoVacio extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
+            if (accion != null) ...[const SizedBox(height: 24), accion!],
           ],
         ),
       ),
