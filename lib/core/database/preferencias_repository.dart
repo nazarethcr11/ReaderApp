@@ -20,6 +20,7 @@ abstract final class ClavesPreferencias {
   static const lectorPdfRecortar = 'lector_pdf_recortar';
   static const lectorTextoModo = 'lector_texto_modo';
   static const lectorTeclasVolumen = 'lector_teclas_volumen';
+  static const lectorAjustes = 'lector_ajustes';
 }
 
 /// Lectura y escritura de ajustes clave-valor.

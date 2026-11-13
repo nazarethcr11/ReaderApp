@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/router/rutas.dart';
 import '../../../core/storage/acceso_almacenamiento.dart';
 import '../../../core/storage/carpetas_repository.dart';
 import '../../library/data/biblioteca_repository.dart';
@@ -158,6 +160,12 @@ class AjustesScreen extends ConsumerWidget {
             value: teclasVolumen,
             onChanged: (v) =>
                 ref.read(teclasVolumenProvider.notifier).cambiar(v),
+          ),
+          ListTile(
+            leading: const Icon(Icons.insights_outlined),
+            title: const Text('Estadísticas de lectura'),
+            subtitle: const Text('Tiempo leído por día y por libro'),
+            onTap: () => context.push(Rutas.estadisticas),
           ),
           const _TituloSeccion('Carpetas añadidas'),
           ...carpetas.when(

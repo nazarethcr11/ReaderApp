@@ -9,6 +9,7 @@ import '../../features/library/presentation/recientes_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/permiso_denegado_screen.dart';
 import '../../features/reader/presentation/archivo_recibido_screen.dart';
+import '../../features/reader/presentation/estadisticas_screen.dart';
 import '../../features/reader/presentation/lector_screen.dart';
 import '../../features/settings/presentation/ajustes_screen.dart';
 import '../storage/acceso_almacenamiento.dart';
@@ -121,6 +122,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Rutas.ajustes,
                 builder: (context, state) => const AjustesScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'estadisticas',
+                    builder: (context, state) => const EstadisticasScreen(),
+                  ),
+                ],
               ),
             ],
           ),

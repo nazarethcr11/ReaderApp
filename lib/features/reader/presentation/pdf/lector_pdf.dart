@@ -7,6 +7,7 @@ import '../../../../core/database/preferencias_repository.dart';
 import '../../../library/data/biblioteca_repository.dart';
 import '../../data/engines/pdf/disposicion_pdf.dart';
 import '../../data/engines/pdf/pdf_reader_engine.dart';
+import '../../data/preferencias_lector.dart';
 import '../guardado_posicion.dart';
 import '../widgets/marco_lector.dart';
 
@@ -20,11 +21,13 @@ class LectorPdf extends ConsumerStatefulWidget {
     required this.libro,
     required this.modoInicial,
     required this.recortarInicial,
+    required this.ajustesIniciales,
   });
 
   final Libro libro;
   final ModoPdf modoInicial;
   final bool recortarInicial;
+  final EstadoAjustes ajustesIniciales;
 
   @override
   ConsumerState<LectorPdf> createState() => _LectorPdfState();
@@ -32,9 +35,11 @@ class LectorPdf extends ConsumerStatefulWidget {
 
 class _LectorPdfState extends ConsumerState<LectorPdf> {
   late final PdfReaderEngine _motor;
+  late final ControlAjustes _control;
   late final GuardadoPosicion _guardado;
   late final PreferenciasRepository _preferencias;
   late final Widget _vista;
+
   // El libro se abre a pantalla completa; tocar el centro muestra las barras.
   final _barrasVisibles = ValueNotifier<bool>(false);
 
@@ -43,7 +48,14 @@ class _LectorPdfState extends ConsumerState<LectorPdf> {
     super.initState();
     // Se guarda aquí porque `ref` no se puede usar más tarde, al cerrar.
     _preferencias = ref.read(preferenciasRepositoryProvider);
+    final biblioteca = ref.read(bibliotecaRepositoryProvider);
 
+    _control = ControlAjustes(
+      preferencias: _preferencias,
+      biblioteca: biblioteca,
+      libroId: widget.libro.id,
+      inicial: widget.ajustesIniciales,
+    );
     _motor =
         PdfReaderEngine(
             modo: widget.modoInicial,
@@ -53,7 +65,7 @@ class _LectorPdfState extends ConsumerState<LectorPdf> {
               _barrasVisibles.value = !_barrasVisibles.value)
           ..open(widget.libro.ruta, posicionInicial: widget.libro.posicion);
     _guardado = GuardadoPosicion(
-      repositorio: ref.read(bibliotecaRepositoryProvider),
+      repositorio: biblioteca,
       libroId: widget.libro.id,
       engine: _motor,
     );
@@ -64,6 +76,7 @@ class _LectorPdfState extends ConsumerState<LectorPdf> {
   void dispose() {
     _guardado.dispose();
     _motor.dispose();
+    _control.dispose();
     _barrasVisibles.dispose();
     super.dispose();
   }
@@ -93,9 +106,10 @@ class _LectorPdfState extends ConsumerState<LectorPdf> {
   Widget build(BuildContext context) {
     return MarcoLector(
       engine: _motor,
-      titulo: widget.libro.titulo,
+      libro: widget.libro,
       vista: _vista,
       barrasVisibles: _barrasVisibles,
+      control: _control,
       acciones: [
         ValueListenableBuilder<ModoPdf>(
           valueListenable: _motor.modo,
@@ -136,11 +150,19 @@ class _LectorPdfState extends ConsumerState<LectorPdf> {
 }
 
 /// Visor de pdfrx configurado por el motor. Se crea una sola vez; solo se
-/// reconstruye al cambiar de modo o de tamaño.
+/// reconstruye al cambiar de modo, de tamaño o de tema.
 class _VistaPdf extends StatelessWidget {
   const _VistaPdf({required this.motor});
 
   final PdfReaderEngine motor;
+
+  /// Invierte los colores de la página: blanco pasa a negro y al revés.
+  static const _invertir = ColorFilter.matrix(<double>[
+    -1, 0, 0, 0, 255, //
+    0, -1, 0, 0, 255, //
+    0, 0, -1, 0, 255, //
+    0, 0, 0, 1, 0, //
+  ]);
 
   /// Zoom 1 siempre equivale a "ajustado" (ver `calcularDisposicion`).
   static double? _zoomInicial(
@@ -152,50 +174,59 @@ class _VistaPdf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fondo = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final colores = Theme.of(context).colorScheme;
     final resaltados = <PdfViewerPagePaintCallback>[motor.pintarCoincidencias];
 
     return LayoutBuilder(
       builder: (context, limites) {
         motor.alCambiarVista(limites.biggest);
-        return ValueListenableBuilder<ModoPdf>(
-          valueListenable: motor.modo,
-          builder: (context, _, _) => PdfViewer.file(
-            motor.ruta,
-            controller: motor.controlador,
-            initialPageNumber: motor.paginaInicial,
-            params: PdfViewerParams(
-              layoutPages: motor.disponerPaginas,
-              sizeDelegateProvider: PdfViewerSizeDelegateProviderLegacy(
-                minScale: motor.escalaMinima,
-                maxScale: PdfReaderEngine.escalaMaxima,
-                useAlternativeFitScaleAsMinScale: false,
-                calculateInitialZoom: _zoomInicial,
+        return ListenableBuilder(
+          listenable: Listenable.merge([motor.modo, motor.invertirColores]),
+          builder: (context, _) {
+            final invertir = motor.invertirColores.value;
+            return PdfViewer.file(
+              motor.ruta,
+              controller: motor.controlador,
+              initialPageNumber: motor.paginaInicial,
+              params: PdfViewerParams(
+                layoutPages: motor.disponerPaginas,
+                sizeDelegateProvider: PdfViewerSizeDelegateProviderLegacy(
+                  minScale: motor.escalaMinima,
+                  maxScale: PdfReaderEngine.escalaMaxima,
+                  useAlternativeFitScaleAsMinScale: false,
+                  calculateInitialZoom: _zoomInicial,
+                ),
+                backgroundColor: invertir
+                    ? Colors.black
+                    : colores.surfaceContainerHighest,
+                // Temas oscuros: se invierten los colores de las páginas.
+                pageImageColorFilter: invertir ? _invertir : null,
+                // Memoria: solo se mantienen renderizadas las páginas
+                // visibles y una pantalla de margen en cada sentido (las
+                // vecinas); el resto se libera al superar el límite.
+                horizontalCacheExtent: 1,
+                verticalCacheExtent: 1,
+                maxImageBytesCachedOnMemory: 64 * 1024 * 1024,
+                limitRenderingCache: true,
+                textSelectionParams: const PdfTextSelectionParams(
+                  enabled: false,
+                ),
+                matchTextColor: Colors.yellow.withValues(alpha: 0.45),
+                activeMatchTextColor: Colors.orange.withValues(alpha: 0.6),
+                pagePaintCallbacks: resaltados,
+                onViewerReady: motor.alEstarListo,
+                onPageChanged: motor.alCambiarPagina,
+                onInteractionStart: motor.alEmpezarGesto,
+                onInteractionEnd: motor.alTerminarGesto,
+                onGeneralTap: motor.alTocar,
+                // Sin teclado físico no hace falta, y así el visor no le
+                // quita el foco al campo de búsqueda.
+                keyHandlerParams: const PdfViewerKeyHandlerParams(
+                  autofocus: false,
+                ),
               ),
-              backgroundColor: fondo,
-              // Memoria: solo se mantienen renderizadas las páginas visibles
-              // y una pantalla de margen en cada sentido (las vecinas); el
-              // resto se libera al superar el límite.
-              horizontalCacheExtent: 1,
-              verticalCacheExtent: 1,
-              maxImageBytesCachedOnMemory: 64 * 1024 * 1024,
-              limitRenderingCache: true,
-              textSelectionParams: const PdfTextSelectionParams(enabled: false),
-              matchTextColor: Colors.yellow.withValues(alpha: 0.45),
-              activeMatchTextColor: Colors.orange.withValues(alpha: 0.6),
-              pagePaintCallbacks: resaltados,
-              onViewerReady: motor.alEstarListo,
-              onPageChanged: motor.alCambiarPagina,
-              onInteractionStart: motor.alEmpezarGesto,
-              onInteractionEnd: motor.alTerminarGesto,
-              onGeneralTap: motor.alTocar,
-              // Sin teclado físico no hace falta, y así el visor no le quita
-              // el foco al campo de búsqueda.
-              keyHandlerParams: const PdfViewerKeyHandlerParams(
-                autofocus: false,
-              ),
-            ),
-          ),
+            );
+          },
         );
       },
     );

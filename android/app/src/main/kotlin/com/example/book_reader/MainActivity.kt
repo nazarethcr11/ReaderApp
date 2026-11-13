@@ -1,14 +1,18 @@
 package com.example.book_reader
 
 import android.app.Activity
+import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.view.KeyEvent
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -28,6 +32,9 @@ class MainActivity : FlutterActivity() {
     /** Respuesta pendiente mientras el selector de carpetas está abierto. */
     private var resultadoCarpeta: MethodChannel.Result? = null
 
+    /** Respuesta pendiente mientras se elige un archivo de fuente. */
+    private var resultadoFuente: MethodChannel.Result? = null
+
     /** El lector está abierto y quiere los botones de volumen. */
     private var capturarVolumen = false
 
@@ -46,6 +53,23 @@ class MainActivity : FlutterActivity() {
                     resultado.success(archivoInicial)
                     archivoInicial = null
                 }
+                "fijarBrillo" -> {
+                    fijarBrillo(llamada.arguments as? Double)
+                    resultado.success(null)
+                }
+                "mantenerPantalla" -> {
+                    if (llamada.arguments == true) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    resultado.success(null)
+                }
+                "nivelBateria" -> resultado.success(nivelBateria())
+                "accionTexto" -> resultado.success(
+                    accionTexto(llamada.argument<String>("tipo"), llamada.argument<String>("texto"))
+                )
+                "elegirFuente" -> elegirFuente(resultado)
                 "infoAlmacenamiento" -> resultado.success(infoAlmacenamiento())
                 "capturarVolumen" -> {
                     capturarVolumen = llamada.arguments as? Boolean ?: false
@@ -170,6 +194,10 @@ class MainActivity : FlutterActivity() {
 
     @Deprecated("FlutterActivity no ofrece la API de resultados de AndroidX.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == CODIGO_ELEGIR_FUENTE) {
+            alElegirFuente(resultCode, data)
+            return
+        }
         if (requestCode != CODIGO_ELEGIR_CARPETA) {
             @Suppress("DEPRECATION")
             super.onActivityResult(requestCode, resultCode, data)
@@ -191,6 +219,110 @@ class MainActivity : FlutterActivity() {
             return
         }
         resultado.success(mapOf("uri" to uri.toString(), "nombre" to nombreDeCarpeta(uri)))
+    }
+
+    /** Brillo de esta ventana (0–1); null vuelve al brillo del sistema. */
+    private fun fijarBrillo(valor: Double?) {
+        val atributos = window.attributes
+        atributos.screenBrightness = valor?.toFloat()?.coerceIn(0.01f, 1f)
+            ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        window.attributes = atributos
+    }
+
+    private fun nivelBateria(): Int? {
+        // El estado de la batería es un aviso "pegajoso": se lee sin registrar nada.
+        val estado = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?: return null
+        val nivel = estado.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val escala = estado.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        return if (nivel < 0 || escala <= 0) null else nivel * 100 / escala
+    }
+
+    /** Envía un texto a otra app: buscar en la web, traducir o compartir. */
+    private fun accionTexto(tipo: String?, texto: String?): Boolean {
+        if (texto.isNullOrBlank()) return false
+        val intent = when (tipo) {
+            "buscar" -> Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, texto)
+            "traducir" -> {
+                val traducir = Intent(Intent.ACTION_PROCESS_TEXT)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_PROCESS_TEXT, texto)
+                    .putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
+                // Google Translate si está instalado; si no, se deja elegir
+                // entre las apps que aceptan texto.
+                val conGoogle = Intent(traducir).setPackage("com.google.android.apps.translate")
+                if (conGoogle.resolveActivity(packageManager) != null) {
+                    conGoogle
+                } else {
+                    Intent.createChooser(traducir, null)
+                }
+            }
+            "compartir" -> Intent.createChooser(
+                Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto),
+                null,
+            )
+            else -> return false
+        }
+        return try {
+            startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    private fun elegirFuente(resultado: MethodChannel.Result) {
+        if (resultadoFuente != null) {
+            resultado.error("ocupado", "Ya hay un selector de archivos abierto.", null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+        try {
+            resultadoFuente = resultado
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, CODIGO_ELEGIR_FUENTE)
+        } catch (e: ActivityNotFoundException) {
+            resultadoFuente = null
+            resultado.error("sin_selector", "El dispositivo no tiene selector de archivos.", null)
+        }
+    }
+
+    /** Copia la fuente elegida a la carpeta privada "fuentes" y devuelve su nombre. */
+    private fun alElegirFuente(resultCode: Int, data: Intent?) {
+        val resultado = resultadoFuente ?: return
+        resultadoFuente = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            resultado.success(null) // El usuario canceló.
+            return
+        }
+        var nombre: String? = null
+        try {
+            val columnas = arrayOf(OpenableColumns.DISPLAY_NAME)
+            contentResolver.query(uri, columnas, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) nombre = cursor.getString(0)
+            }
+        } catch (e: Exception) {
+            // Sin nombre visible se usa el final de la URI.
+        }
+        val archivo = (nombre ?: uri.lastPathSegment ?: "").substringAfterLast('/')
+        if (!archivo.endsWith(".ttf", true) && !archivo.endsWith(".otf", true)) {
+            resultado.error("formato", "Elige un archivo de fuente .ttf u .otf.", null)
+            return
+        }
+        try {
+            val carpeta = File(filesDir, "fuentes").apply { mkdirs() }
+            val entrada = contentResolver.openInputStream(uri)
+                ?: throw java.io.IOException("No se pudo abrir el archivo")
+            entrada.use { origen ->
+                File(carpeta, archivo).outputStream().use { destino -> origen.copyTo(destino) }
+            }
+            resultado.success(archivo)
+        } catch (e: Exception) {
+            resultado.error("copia", "No se pudo copiar la fuente.", null)
+        }
     }
 
     private fun nombreDeCarpeta(uriArbol: Uri): String {
@@ -223,5 +355,6 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val CANAL = "milector/plataforma"
         const val CODIGO_ELEGIR_CARPETA = 4101
+        const val CODIGO_ELEGIR_FUENTE = 4102
     }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'ajustes_lectura.dart';
+
 /// Punto del libro en el que está el lector.
 ///
 /// [indice] y [total] son unidades propias de cada motor: páginas en un PDF,
@@ -10,7 +12,19 @@ class PosicionLectura {
     required this.localizador,
     required this.indice,
     required this.total,
+    this.capitulo,
+    this.fraccionCapitulo,
+    this.minutosCapitulo,
   });
+
+  /// Título del capítulo actual, si el formato lo conoce.
+  final String? capitulo;
+
+  /// Avance dentro del capítulo, de 0 a 1.
+  final double? fraccionCapitulo;
+
+  /// Minutos estimados para terminar el capítulo.
+  final double? minutosCapitulo;
 
   /// Texto que el motor sabe volver a interpretar con [ReaderEngine.goTo].
   /// Es lo que se guarda en la base de datos.
@@ -33,10 +47,11 @@ class PosicionLectura {
       other is PosicionLectura &&
       other.localizador == localizador &&
       other.indice == indice &&
-      other.total == total;
+      other.total == total &&
+      other.fraccionCapitulo == fraccionCapitulo;
 
   @override
-  int get hashCode => Object.hash(localizador, indice, total);
+  int get hashCode => Object.hash(localizador, indice, total, fraccionCapitulo);
 }
 
 /// Entrada del índice del libro.
@@ -109,6 +124,10 @@ abstract class ReaderEngine {
 
   /// Vuelve a la página anterior.
   Future<void> previousPage();
+
+  /// Aplica los ajustes de lectura. Cada motor usa los que tengan sentido en
+  /// su formato e ignora el resto.
+  Future<void> applySettings(AjustesLectura ajustes);
 
   /// Índice del libro, aplanado. Vacío si el libro no tiene.
   Future<List<EntradaIndice>> toc();

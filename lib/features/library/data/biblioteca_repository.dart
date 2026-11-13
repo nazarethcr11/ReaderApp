@@ -181,6 +181,11 @@ class BibliotecaRepository {
     );
   }
 
+  /// Guarda los ajustes de lectura propios del libro; null vuelve a los
+  /// ajustes globales.
+  Future<void> guardarAjustesPropios(int id, String? ajustes) =>
+      _actualizar(id, LibrosCompanion(ajustesPropios: Value(ajustes)));
+
   /// Oculta el libro (o lo restaura) sin tocar el archivo.
   Future<void> cambiarQuitado(int id, bool quitado) =>
       _actualizar(id, LibrosCompanion(quitado: Value(quitado)));

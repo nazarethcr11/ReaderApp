@@ -78,6 +78,9 @@ flutter:
     - assets/foliate/
     - assets/foliate/vendor/
     - assets/lector/
+    # Fuentes de lectura (licencia OFL): Literata, Atkinson Hyperlegible y
+    # OpenDyslexic.
+    - assets/fuentes/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

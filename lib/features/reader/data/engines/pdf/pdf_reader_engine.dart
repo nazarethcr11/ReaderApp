@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../../domain/ajustes_lectura.dart';
 import '../../../domain/reader_engine.dart';
 import 'disposicion_pdf.dart';
 import 'recorte_margenes.dart';
@@ -55,6 +56,9 @@ class PdfReaderEngine implements ReaderEngine {
   final _controlador = _ControladorPdf();
   final ValueNotifier<ModoPdf> modo;
   final ValueNotifier<bool> recortar;
+
+  /// Páginas con los colores invertidos (temas oscuros).
+  final invertirColores = ValueNotifier<bool>(false);
 
   /// Se llama al tocar el centro de la pantalla (muestra u oculta las barras).
   VoidCallback? alTocarCentro;
@@ -146,6 +150,13 @@ class PdfReaderEngine implements ReaderEngine {
   @override
   Future<void> previousPage() => pasarPagina(-1);
 
+  /// De los ajustes de lectura, un PDF solo usa el tema: con fondo oscuro se
+  /// invierten los colores de las páginas.
+  @override
+  Future<void> applySettings(AjustesLectura ajustes) async {
+    if (!_cerrado) invertirColores.value = ajustes.esOscuro;
+  }
+
   @override
   Future<List<EntradaIndice>> toc() => _indice ??= _cargarIndice();
 
@@ -202,6 +213,7 @@ class PdfReaderEngine implements ReaderEngine {
       ..dispose();
     modo.dispose();
     recortar.dispose();
+    invertirColores.dispose();
     _posicion.dispose();
     _busqueda.dispose();
   }

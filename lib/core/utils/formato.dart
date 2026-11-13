@@ -12,6 +12,14 @@ String formatearFecha(DateTime fecha) {
       '${dos(fecha.hour)}:${dos(fecha.minute)}';
 }
 
+/// Duración legible: "menos de 1 min", "12 min", "2 h 05 min".
+String formatearDuracion(int segundos) {
+  final minutos = segundos ~/ 60;
+  if (minutos < 1) return 'menos de 1 min';
+  if (minutos < 60) return '$minutos min';
+  return '${minutos ~/ 60} h ${(minutos % 60).toString().padLeft(2, '0')} min';
+}
+
 const _conAcento = 'áàäâãéèëêíìïîóòöôõúùüû';
 const _sinAcento = 'aaaaaeeeeiiiiooooouuuu';
 

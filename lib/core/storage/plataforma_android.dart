@@ -80,6 +80,32 @@ class PlataformaAndroid {
   Future<void> capturarVolumen(bool activo) =>
       _canal.invokeMethod<void>('capturarVolumen', activo);
 
+  /// Brillo de la ventana de la app, de 0 a 1. Null devuelve el control al
+  /// sistema. No cambia el brillo del resto del teléfono.
+  Future<void> fijarBrillo(double? brillo) =>
+      _canal.invokeMethod<void>('fijarBrillo', brillo);
+
+  /// Impide que la pantalla se apague mientras [activo] sea true.
+  Future<void> mantenerPantalla(bool activo) =>
+      _canal.invokeMethod<void>('mantenerPantalla', activo);
+
+  /// Nivel de batería de 0 a 100, o null si no se puede saber.
+  Future<int?> nivelBateria() => _canal.invokeMethod<int>('nivelBateria');
+
+  /// Envía [texto] a otra app: `buscar` (búsqueda web), `traducir` o
+  /// `compartir`. Devuelve false si ninguna app puede hacerlo.
+  Future<bool> accionTexto(String tipo, String texto) async =>
+      await _canal.invokeMethod<bool>('accionTexto', {
+        'tipo': tipo,
+        'texto': texto,
+      }) ??
+      false;
+
+  /// Deja elegir un archivo `.ttf` u `.otf` y lo copia a la carpeta de
+  /// fuentes de la app. Devuelve su nombre, o null si se cancela.
+  /// Lanza [PlatformException] si el archivo no es una fuente.
+  Future<String?> elegirFuente() => _canal.invokeMethod<String>('elegirFuente');
+
   Future<void> _alRecibirLlamada(MethodCall llamada) async {
     switch (llamada.method) {
       case 'archivoRecibido':

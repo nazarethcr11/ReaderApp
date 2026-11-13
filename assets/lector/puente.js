@@ -6,7 +6,9 @@
 //   ubicacion  cambió la posición de lectura
 //   toque      el usuario tocó el centro de la pantalla
 //   busqueda   cambió el estado de la búsqueda
+//   subrayado  el usuario tocó un subrayado
 import '../foliate/view.js'
+import { Overlayer } from '../foliate/overlayer.js'
 
 const plataformaLista = window.flutter_inappwebview?.callHandler
     ? Promise.resolve()
@@ -16,33 +18,47 @@ const plataformaLista = window.flutter_inappwebview?.callHandler
 const avisar = (nombre, datos) =>
     window.flutter_inappwebview.callHandler(nombre, datos)
 
+const esperar = ms => new Promise(resolver => setTimeout(resolver, ms))
+
 let vista = null
-let estilo = {}
+let ajustes = {}
+let ultimoToqueEnSubrayado = 0
 const busqueda = { consulta: '', cfis: [], actual: -1, buscando: false, turno: 0 }
 
-// Hoja de estilo que se inyecta en cada capítulo. Hoy solo fija los colores
-// del tema; el resto de campos son los puntos de enganche de la futura
-// personalización tipográfica y no hacen nada mientras lleguen vacíos.
-const cssDelLibro = e => `
+// Subrayados que debe haber en pantalla: CFI -> color CSS.
+const subrayados = new Map()
+
+// Hoja de estilo que se inyecta en cada capítulo con los ajustes de lectura.
+// Los colores del tema mandan sobre los del libro.
+const cssDelLibro = a => `
     @namespace epub "http://www.idpf.org/2007/ops";
+    ${(a.fuentes ?? []).map(f => `@font-face {
+        font-family: "${a.familia}";
+        src: url("${f.url}");
+        font-weight: ${f.peso};
+        font-style: ${f.estilo};
+    }`).join('\n')}
     html {
-        color-scheme: ${e.oscuro ? 'dark' : 'light'};
-        ${e.colorTexto ? `color: ${e.colorTexto} !important;` : ''}
-        ${e.tamanoFuente ? `font-size: ${e.tamanoFuente}px !important;` : ''}
-        ${e.familia ? `font-family: ${e.familia} !important;` : ''}
+        color-scheme: ${a.oscuro ? 'dark' : 'light'};
+        color: ${a.colorTexto} !important;
+        font-size: ${a.tamanoFuente}px !important;
+        ${a.familia ? `font-family: "${a.familia}", serif !important;` : ''}
     }
-    ${e.oscuro ? `
-    /* En tema oscuro mandan los colores de la app sobre los del libro. */
     body, body * {
         color: inherit !important;
         background-color: transparent !important;
     }
-    a:link { color: lightblue !important; }
-    ` : ''}
+    ${a.familia ? `body *:not(pre):not(code):not(tt):not(kbd) {
+        font-family: inherit !important;
+    }` : ''}
+    a:link, a:link * { color: ${a.oscuro ? '#9ecbff' : '#0b57d0'} !important; }
     p, li, blockquote, dd {
-        ${e.interlineado ? `line-height: ${e.interlineado} !important;` : ''}
-        ${e.justificar == null ? ''
-            : `text-align: ${e.justificar ? 'justify' : 'start'} !important;`}
+        line-height: ${a.interlineado} !important;
+        text-align: ${a.justificar ? 'justify' : 'start'} !important;
+    }
+    p {
+        text-indent: ${a.sangria}em !important;
+        margin-block: ${a.espaciado}em !important;
     }
     pre { white-space: pre-wrap !important; }
 `
@@ -59,15 +75,20 @@ const aplanarIndice = (entradas, nivel, salida = []) => {
     return salida
 }
 
-const alReubicar = ({ detail }) => {
+// `fraccionCapitulo` es el avance dentro del capítulo que se está leyendo.
+const alReubicar = (lugar, fraccionCapitulo) => {
+    if (!lugar) return
     // Los libros de maquetación fija no dan "ubicaciones": se usa el porcentaje.
-    const fraccion = detail.fraction ?? 0
+    const fraccion = lugar.fraction ?? 0
     avisar('ubicacion', {
-        cfi: detail.cfi ?? '',
+        cfi: lugar.cfi ?? '',
         fraccion,
-        actual: detail.location?.current ?? Math.round(fraccion * 100),
-        total: detail.location?.total ?? 100,
-        capitulo: detail.tocItem?.label ?? null,
+        actual: lugar.location?.current ?? Math.round(fraccion * 100),
+        total: lugar.location?.total ?? 100,
+        capitulo: lugar.tocItem?.label?.trim() ?? null,
+        fraccionCapitulo: fraccionCapitulo ?? null,
+        // Minutos que faltan para acabar el capítulo, según foliate-js.
+        minutosCapitulo: lugar.time?.section ?? null,
     })
 }
 
@@ -75,8 +96,9 @@ const alReubicar = ({ detail }) => {
 // `x` es la coordenada horizontal dentro de la ventana.
 const alTocar = x => {
     const fraccion = x / window.innerWidth
-    if (fraccion < 0.25) vista.goLeft()
-    else if (fraccion > 0.75) vista.goRight()
+    const sentido = vista.book.dir === 'rtl' ? -1 : 1
+    if (fraccion < 0.25) window.lector.pasar(-sentido)
+    else if (fraccion > 0.75) window.lector.pasar(sentido)
     else avisar('toque', 'centro')
 }
 
@@ -89,7 +111,12 @@ const alCargarCapitulo = ({ detail: { doc } }) => {
         // El iframe es más ancho que la pantalla; se pasa la coordenada del
         // toque a la de la ventana.
         const marco = doc.defaultView.frameElement
-        alTocar((marco?.getBoundingClientRect().left ?? 0) + evento.clientX)
+        const x = (marco?.getBoundingClientRect().left ?? 0) + evento.clientX
+        // Si el toque cayó en un subrayado, foliate-js lo avisa en este mismo
+        // instante: se espera un momento para no pasar página además.
+        setTimeout(() => {
+            if (performance.now() - ultimoToqueEnSubrayado > 80) alTocar(x)
+        }, 0)
     })
 }
 
@@ -100,8 +127,10 @@ const avisarBusqueda = () => avisar('busqueda', {
     buscando: busqueda.buscando,
 })
 
+const contenidos = () => vista?.renderer.getContents?.() ?? []
+
 window.lector = {
-    async abrir({ url, nombre, posicion, modo, estilo: estiloInicial }) {
+    async abrir({ url, nombre, posicion, modo, ajustes: ajustesIniciales }) {
         const respuesta = await fetch(url)
         if (!respuesta.ok) throw new Error('No se pudo leer el archivo del libro')
         // foliate-js decide el formato por el contenido y por el nombre.
@@ -111,16 +140,31 @@ window.lector = {
         document.body.append(vista)
         await vista.open(archivo)
 
-        vista.addEventListener('relocate', alReubicar)
+        // `vista` ya escucha este evento y actualiza `lastLocation` antes de
+        // que llegue aquí.
+        vista.renderer.addEventListener('relocate', evento =>
+            alReubicar(vista.lastLocation, evento.detail.fraction))
         vista.addEventListener('load', alCargarCapitulo)
         // Toques fuera del texto (márgenes, o debajo de un capítulo corto).
         vista.addEventListener('click', evento => alTocar(evento.clientX))
         // Los enlaces a internet no se abren: la app no tiene red.
         vista.addEventListener('external-link', evento => evento.preventDefault())
 
-        vista.renderer.setAttribute('animated', '')
+        // Subrayados: cómo se dibujan, y volver a ponerlos cuando se carga
+        // el capítulo que los contiene.
+        vista.addEventListener('draw-annotation', ({ detail }) =>
+            detail.draw(Overlayer.highlight,
+                { color: subrayados.get(detail.annotation.value) ?? '#ffeb3b' }))
+        vista.addEventListener('create-overlay', () => {
+            for (const cfi of subrayados.keys()) vista.addAnnotation({ value: cfi })
+        })
+        vista.addEventListener('show-annotation', ({ detail }) => {
+            ultimoToqueEnSubrayado = performance.now()
+            avisar('subrayado', detail.value)
+        })
+
         this.cambiarModo(modo)
-        this.aplicarEstilo(estiloInicial ?? {})
+        this.aplicarAjustes(ajustesIniciales ?? {})
         await vista.init({ lastLocation: posicion || null })
 
         return {
@@ -129,8 +173,16 @@ window.lector = {
         }
     },
 
-    pasar(delta) {
-        return delta > 0 ? vista?.next() : vista?.prev()
+    async pasar(delta) {
+        if (!vista) return
+        const mover = () => delta > 0 ? vista.next() : vista.prev()
+        if (ajustes.animacion !== 'fundido') return mover()
+        // Fundido: la página se desvanece, cambia y vuelve a aparecer.
+        vista.style.transition = 'opacity 110ms ease'
+        vista.style.opacity = '0'
+        await esperar(110)
+        await mover()
+        vista.style.opacity = '1'
     },
 
     // `destino` es un CFI guardado o el href de una entrada del índice.
@@ -147,10 +199,53 @@ window.lector = {
             'flow', modo === 'desplazamiento' ? 'scrolled' : 'paginated')
     },
 
-    aplicarEstilo(nuevo) {
-        estilo = { ...estilo, ...nuevo }
-        document.body.style.background = estilo.colorFondo ?? 'transparent'
-        vista?.renderer.setStyles?.(cssDelLibro(estilo))
+    aplicarAjustes(nuevos) {
+        ajustes = nuevos
+        document.body.style.background = ajustes.colorFondo ?? 'transparent'
+        const renderer = vista?.renderer
+        if (!renderer) return
+        // foliate-js reparte `gap` a partes iguales entre los dos lados.
+        renderer.setAttribute('gap', `${Math.max(2, (ajustes.margen ?? 5) * 2)}%`)
+        if (ajustes.animacion === 'deslizar') renderer.setAttribute('animated', '')
+        else renderer.removeAttribute('animated')
+        renderer.setStyles?.(cssDelLibro(ajustes))
+    },
+
+    // Texto seleccionado ahora mismo y su posición, o null.
+    seleccionActual() {
+        for (const { doc, index } of contenidos()) {
+            const seleccion = doc.getSelection()
+            if (seleccion && !seleccion.isCollapsed && seleccion.rangeCount) {
+                return {
+                    cfi: vista.getCFI(index, seleccion.getRangeAt(0)),
+                    texto: seleccion.toString(),
+                }
+            }
+        }
+        return null
+    },
+
+    limpiarSeleccion() {
+        for (const { doc } of contenidos()) doc.getSelection()?.removeAllRanges()
+    },
+
+    // Deja en pantalla exactamente los subrayados de `lista`
+    // (`[{ cfi, color }]`).
+    sincronizarSubrayados(lista) {
+        if (!vista) return
+        const deseados = new Map(lista.map(s => [s.cfi, s.color]))
+        for (const [cfi, color] of [...subrayados]) {
+            if (deseados.get(cfi) !== color) {
+                vista.deleteAnnotation({ value: cfi })
+                subrayados.delete(cfi)
+            }
+        }
+        for (const [cfi, color] of deseados) {
+            if (!subrayados.has(cfi)) {
+                subrayados.set(cfi, color)
+                vista.addAnnotation({ value: cfi })
+            }
+        }
     },
 
     async buscar(consulta) {

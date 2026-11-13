@@ -5,72 +5,37 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import '../../../domain/ajustes_lectura.dart';
 import '../../../domain/reader_engine.dart';
 
 /// Forma de presentar un libro de texto adaptable.
 enum ModoTexto {
-  /// Hoja a hoja, con animación de deslizamiento.
+  /// Hoja a hoja.
   paginado,
 
   /// Capítulo continuo con desplazamiento vertical.
   desplazamiento,
 }
 
-/// Aspecto del texto. Hoy solo se usan los colores del tema; los demás campos
-/// son los puntos de enganche de la futura personalización tipográfica (la
-/// página del lector ya sabe aplicarlos, ver `assets/lector/puente.js`).
-class EstiloLectura {
-  const EstiloLectura({
-    required this.colorFondo,
-    required this.colorTexto,
-    required this.oscuro,
-    this.tamanoFuente,
-    this.interlineado,
-    this.familia,
-    this.justificar,
-  });
+/// Texto seleccionado por el usuario y su posición en el libro.
+typedef SeleccionTexto = ({String cfi, String texto});
 
-  /// Colores en formato CSS (`#rrggbb`).
-  final String colorFondo;
-  final String colorTexto;
+/// Subrayado que debe verse en pantalla.
+typedef SubrayadoVisible = ({String cfi, int color});
 
-  final bool oscuro;
+/// Entrega un archivo a la página del lector cuando esta lo pide.
+class _ManejadorArchivos extends CustomPathHandler {
+  _ManejadorArchivos(String ruta, this._leer) : super(path: ruta);
 
-  /// Tamaño de letra en píxeles. Null: el del libro.
-  final double? tamanoFuente;
-
-  /// Altura de línea como múltiplo del tamaño de letra. Null: la del libro.
-  final double? interlineado;
-
-  /// Familia tipográfica CSS. Null: la del libro.
-  final String? familia;
-
-  /// Justificar el texto. Null: lo que diga el libro.
-  final bool? justificar;
-
-  Map<String, Object?> aMapa() => {
-    'colorFondo': colorFondo,
-    'colorTexto': colorTexto,
-    'oscuro': oscuro,
-    'tamanoFuente': tamanoFuente,
-    'interlineado': interlineado,
-    'familia': familia,
-    'justificar': justificar,
-  };
-}
-
-/// Entrega el archivo del libro a la página del lector cuando esta lo pide.
-class _ManejadorLibro extends CustomPathHandler {
-  _ManejadorLibro(this._leer) : super(path: FoliateReaderEngine.rutaLibro);
-
-  final Future<Uint8List?> Function() _leer;
+  /// Recibe la parte de la URL que sigue a la ruta registrada.
+  final Future<Uint8List?> Function(String resto) _leer;
 
   @override
   Future<WebResourceResponse?> handle(String path) async {
     // Con `data` nulo la página recibe un 404.
     return WebResourceResponse(
       contentType: 'application/octet-stream',
-      data: await _leer(),
+      data: await _leer(path),
     );
   }
 }
@@ -82,25 +47,32 @@ class _ManejadorLibro extends CustomPathHandler {
 /// nada de la red. Todas sus peticiones van a un dominio reservado
 /// ([dominio]) que Android intercepta dentro de la propia app
 /// (`WebViewAssetLoader`): `/assets/` devuelve los archivos empaquetados
-/// (foliate-js y la página del lector) y [rutaLibro] devuelve el libro
-/// abierto. Se eligió esto frente a un servidor local en loopback porque no
-/// abre ningún puerto (otra app no puede pedir el libro), no necesita el
-/// permiso de internet y da a la página un origen `https`, imprescindible
-/// para que funcionen los módulos de JavaScript de foliate-js.
+/// (foliate-js, la página del lector y las fuentes incluidas), [rutaLibro]
+/// el libro abierto y [rutaFuentes] las fuentes cargadas por el usuario. Se
+/// eligió esto frente a un servidor local en loopback porque no abre ningún
+/// puerto (otra app no puede pedir el libro), no necesita el permiso de
+/// internet y da a la página un origen `https`, imprescindible para que
+/// funcionen los módulos de JavaScript de foliate-js.
 class FoliateReaderEngine implements ReaderEngine {
   FoliateReaderEngine({
     ModoTexto modo = ModoTexto.paginado,
-    required this._estilo,
+    required this._ajustes,
+    required this.directorioFuentes,
   }) : modo = ValueNotifier(modo);
 
   /// Dominio que `WebViewAssetLoader` reserva para contenido local.
   static const dominio = 'appassets.androidplatform.net';
   static const rutaLibro = '/libro/';
+  static const rutaFuentes = '/fuentes/';
 
   /// Los assets de Flutter se empaquetan bajo `flutter_assets/`.
+  static const _assets = '/assets/flutter_assets/assets';
   static final paginaLector = WebUri(
-    'https://$dominio/assets/flutter_assets/assets/lector/index.html',
+    'https://$dominio$_assets/lector/index.html',
   );
+
+  /// Carpeta privada con las fuentes `.ttf`/`.otf` que cargó el usuario.
+  final String directorioFuentes;
 
   final ValueNotifier<ModoTexto> modo;
 
@@ -110,14 +82,26 @@ class FoliateReaderEngine implements ReaderEngine {
   /// Se llama al tocar el centro de la pantalla.
   VoidCallback? alTocarCentro;
 
-  late final PathHandler manejadorLibro = _ManejadorLibro(_leerLibro);
+  /// Se llama al tocar un subrayado, con su CFI.
+  void Function(String cfi)? alTocarSubrayado;
+
+  late final List<PathHandler> manejadores = [
+    AssetsPathHandler(path: '/assets/'),
+    _ManejadorArchivos(rutaLibro, (_) => _leer(_ruta)),
+    _ManejadorArchivos(rutaFuentes, (resto) {
+      // Solo el nombre del archivo: nunca una ruta fuera de la carpeta.
+      final nombre = Uri.decodeComponent(resto).split('/').last;
+      return _leer('$directorioFuentes/$nombre');
+    }),
+  ];
 
   final _posicion = ValueNotifier<PosicionLectura?>(null);
   final _busqueda = ValueNotifier<EstadoBusqueda>(EstadoBusqueda.vacio);
   final _listo = Completer<void>();
 
   InAppWebViewController? _web;
-  EstiloLectura _estilo;
+  AjustesLectura _ajustes;
+  List<SubrayadoVisible> _subrayados = const [];
   List<EntradaIndice> _indice = const [];
   String? _ruta;
   String? _posicionInicial;
@@ -161,6 +145,14 @@ class FoliateReaderEngine implements ReaderEngine {
   Future<void> previousPage() => _js('await window.lector.pasar(-1);');
 
   @override
+  Future<void> applySettings(AjustesLectura ajustes) {
+    _ajustes = ajustes;
+    return _js('window.lector.aplicarAjustes(ajustes);', {
+      'ajustes': _paraLaPagina(ajustes),
+    });
+  }
+
+  @override
   Future<List<EntradaIndice>> toc() async {
     await _listo.future;
     return _indice;
@@ -197,11 +189,25 @@ class FoliateReaderEngine implements ReaderEngine {
     return _js('window.lector.cambiarModo(modo);', {'modo': nuevo.name});
   }
 
-  /// Cambia el aspecto del texto (punto de enganche de la tipografía).
-  Future<void> aplicarEstilo(EstiloLectura estilo) {
-    _estilo = estilo;
-    return _js('window.lector.aplicarEstilo(estilo);', {
-      'estilo': estilo.aMapa(),
+  /// Texto que el usuario tiene seleccionado, o null.
+  Future<SeleccionTexto?> seleccionActual() async {
+    final datos = await _jsConValor('return window.lector.seleccionActual();');
+    if (datos is! Map) return null;
+    final cfi = datos['cfi'] as String?;
+    final texto = (datos['texto'] as String?)?.trim();
+    if (cfi == null || texto == null || texto.isEmpty) return null;
+    return (cfi: cfi, texto: texto);
+  }
+
+  Future<void> limpiarSeleccion() => _js('window.lector.limpiarSeleccion();');
+
+  /// Deja en pantalla exactamente estos subrayados.
+  Future<void> ponerSubrayados(List<SubrayadoVisible> subrayados) {
+    _subrayados = subrayados;
+    return _js('window.lector.sincronizarSubrayados(lista);', {
+      'lista': [
+        for (final s in subrayados) {'cfi': s.cfi, 'color': _css(s.color)},
+      ],
     });
   }
 
@@ -234,13 +240,65 @@ class FoliateReaderEngine implements ReaderEngine {
         callback: (List<dynamic> datos) {
           _alCambiarBusqueda(datos.first as Map<dynamic, dynamic>);
         },
+      )
+      ..addJavaScriptHandler(
+        handlerName: 'subrayado',
+        callback: (List<dynamic> datos) {
+          alTocarSubrayado?.call(datos.first as String);
+        },
       );
   }
 
   // ------------------------------------------------------------ Internos
 
-  Future<Uint8List?> _leerLibro() async {
-    final ruta = _ruta;
+  static String _css(int argb) =>
+      '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+  /// Traduce los ajustes a lo que entiende `aplicarAjustes` en `puente.js`.
+  Map<String, Object?> _paraLaPagina(AjustesLectura a) {
+    String? familia;
+    var fuentes = const <Map<String, String>>[];
+    if (a.fuente.startsWith(FuenteLectura.prefijoPropia)) {
+      final archivo = a.fuente.substring(FuenteLectura.prefijoPropia.length);
+      familia = 'Fuente propia';
+      fuentes = [
+        {
+          'url': '$rutaFuentes${Uri.encodeComponent(archivo)}',
+          'peso': 'normal',
+          'estilo': 'normal',
+        },
+      ];
+    } else {
+      for (final fuente in FuenteLectura.incluidas) {
+        if (fuente.id != a.fuente) continue;
+        familia = fuente.nombre;
+        fuentes = [
+          for (final f in fuente.archivos)
+            {
+              'url': '$_assets/fuentes/${f.archivo}',
+              'peso': f.peso,
+              'estilo': f.estilo,
+            },
+        ];
+      }
+    }
+    return {
+      'colorFondo': _css(a.colorFondo),
+      'colorTexto': _css(a.colorTexto),
+      'oscuro': a.esOscuro,
+      'tamanoFuente': a.tamanoFuente,
+      'interlineado': a.interlineado,
+      'margen': a.margen,
+      'justificar': a.justificar,
+      'sangria': a.sangria,
+      'espaciado': a.espaciadoParrafos,
+      'animacion': a.animacion.name,
+      'familia': familia,
+      'fuentes': fuentes,
+    };
+  }
+
+  Future<Uint8List?> _leer(String? ruta) async {
     if (ruta == null) return null;
     try {
       return await File(ruta).readAsBytes();
@@ -264,7 +322,7 @@ class FoliateReaderEngine implements ReaderEngine {
             'nombre': ruta.substring(ruta.lastIndexOf('/') + 1).toLowerCase(),
             'posicion': _posicionInicial,
             'modo': modo.value.name,
-            'estilo': _estilo.aMapa(),
+            'ajustes': _paraLaPagina(_ajustes),
           },
         },
       );
@@ -284,6 +342,8 @@ class FoliateReaderEngine implements ReaderEngine {
       ];
       _abierto = true;
       if (!_listo.isCompleted) _listo.complete();
+      // Los subrayados pudieron llegar antes de que el libro estuviera listo.
+      if (_subrayados.isNotEmpty) await ponerSubrayados(_subrayados);
     } catch (e) {
       // El canal con el WebView puede fallar de formas que no controlamos
       // (página destruida, respuesta inesperada): se muestra como error.
@@ -311,6 +371,9 @@ class FoliateReaderEngine implements ReaderEngine {
       localizador: datos['cfi'] as String? ?? '',
       indice: indice,
       total: total,
+      capitulo: datos['capitulo'] as String?,
+      fraccionCapitulo: (datos['fraccionCapitulo'] as num?)?.toDouble(),
+      minutosCapitulo: (datos['minutosCapitulo'] as num?)?.toDouble(),
     );
   }
 
@@ -330,16 +393,25 @@ class FoliateReaderEngine implements ReaderEngine {
     String cuerpo, [
     Map<String, dynamic> argumentos = const {},
   ]) async {
+    await _jsConValor(cuerpo, argumentos);
+  }
+
+  Future<Object?> _jsConValor(
+    String cuerpo, [
+    Map<String, dynamic> argumentos = const {},
+  ]) async {
     final web = _web;
-    if (_cerrado || web == null || !_abierto) return;
+    if (_cerrado || web == null || !_abierto) return null;
     try {
-      await web.callAsyncJavaScript(
+      final resultado = await web.callAsyncJavaScript(
         functionBody: cuerpo,
         arguments: argumentos,
       );
+      return resultado?.value as Object?;
     } catch (e) {
       // El WebView se cerró a mitad de la llamada: no hay nada que hacer.
       debugPrint('Lector: llamada a la página descartada ($e)');
+      return null;
     }
   }
 }

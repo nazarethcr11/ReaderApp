@@ -88,6 +88,10 @@ class Libros extends Table {
   /// Avance de la lectura, de 0 a 1.
   RealColumn get progreso => real().withDefault(const Constant(0))();
 
+  /// Ajustes de lectura propios de este libro, en JSON. Null: usa los
+  /// globales.
+  TextColumn get ajustesPropios => text().nullable()();
+
   TextColumn get estado => textEnum<EstadoLectura>().withDefault(
     Constant(EstadoLectura.porLeer.name),
   )();
@@ -120,13 +124,64 @@ class LibrosColecciones extends Table {
   Set<Column<Object>> get primaryKey => {libroId, coleccionId};
 }
 
+enum TipoAnotacion { marcador, subrayado }
+
+/// Marcadores y subrayados (con nota opcional) de un libro.
+@DataClassName('Anotacion')
+class Anotaciones extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get libroId =>
+      integer().references(Libros, #id, onDelete: KeyAction.cascade)();
+
+  TextColumn get tipo => textEnum<TipoAnotacion>()();
+
+  /// Localizador del motor: página en PDF, CFI en libros de texto.
+  TextColumn get localizador => text()();
+
+  /// Texto subrayado, o descripción del lugar en un marcador.
+  TextColumn get texto => text().nullable()();
+
+  TextColumn get nota => text().nullable()();
+
+  /// Color ARGB del subrayado.
+  IntColumn get color => integer().nullable()();
+
+  DateTimeColumn get creadaEn => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Cada vez que se abre un libro para leer: base de las estadísticas.
+@DataClassName('SesionLectura')
+class SesionesLectura extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get libroId =>
+      integer().references(Libros, #id, onDelete: KeyAction.cascade)();
+
+  DateTimeColumn get inicio => dateTime()();
+
+  /// Tiempo con el lector en primer plano.
+  IntColumn get segundos => integer()();
+
+  /// Páginas (o ubicaciones) avanzadas durante la sesión.
+  IntColumn get unidades => integer()();
+}
+
 /// Base de datos local de MiLector.
 ///
 /// Tras cambiar las tablas hay que regenerar el código con
 /// `dart run build_runner build`, subir [schemaVersion] y añadir el paso
 /// correspondiente en `onUpgrade`.
 @DriftDatabase(
-  tables: [Carpetas, Preferencias, Libros, Colecciones, LibrosColecciones],
+  tables: [
+    Carpetas,
+    Preferencias,
+    Libros,
+    Colecciones,
+    LibrosColecciones,
+    Anotaciones,
+    SesionesLectura,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   /// [ejecutor] permite usar una base de datos en memoria en las pruebas.
@@ -134,22 +189,33 @@ class AppDatabase extends _$AppDatabase {
     : super(ejecutor ?? driftDatabase(name: 'milector'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, desde, hasta) async {
       if (desde < 2) {
-        // Fase 2: biblioteca y colecciones.
+        // Fase 2: biblioteca y colecciones. La tabla de libros se crea ya
+        // con todas sus columnas actuales.
         await m.createTable(libros);
         await m.createTable(colecciones);
         await m.createTable(librosColecciones);
-      } else if (desde < 3) {
-        // Fase 3: posición de lectura. Si se viene de la versión 1, las
-        // columnas ya se han creado con la tabla.
-        await m.addColumn(libros, libros.posicion);
-        await m.addColumn(libros, libros.progreso);
+      } else {
+        if (desde < 3) {
+          // Fase 3: posición de lectura.
+          await m.addColumn(libros, libros.posicion);
+          await m.addColumn(libros, libros.progreso);
+        }
+        if (desde < 4) {
+          // Fase 7: ajustes de lectura propios de un libro.
+          await m.addColumn(libros, libros.ajustesPropios);
+        }
+      }
+      if (desde < 4) {
+        // Fase 7: marcadores, subrayados y estadísticas.
+        await m.createTable(anotaciones);
+        await m.createTable(sesionesLectura);
       }
     },
     beforeOpen: (detalles) async {

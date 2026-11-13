@@ -4,36 +4,52 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/database/app_database.dart';
 import '../../../../core/storage/plataforma_android.dart';
+import '../../data/anotaciones_repository.dart';
 import '../../data/preferencias_lector.dart';
+import '../../domain/ajustes_lectura.dart';
 import '../../domain/reader_engine.dart';
+import 'barra_estado_lector.dart';
+import 'panel_ajustes.dart';
+import 'panel_anotaciones.dart';
 
-/// Marco común de todos los lectores: barra superior (título, búsqueda,
-/// índice y acciones propias del formato), barra inferior (progreso e "ir a
-/// página") y panel lateral con el índice.
+/// Marco común de todos los lectores.
 ///
-/// También hace que los botones de volumen pasen de página, si está activado
-/// en Ajustes.
+/// Pone alrededor del contenido: la barra superior (título, búsqueda, panel
+/// lateral y acciones del formato), la inferior (progreso, "ir a página",
+/// marcador y ajustes), el panel lateral (índice y anotaciones) y la barra de
+/// estado. También aplica los ajustes de lectura (brillo, luz cálida,
+/// pantalla encendida), atiende los botones de volumen y anota la sesión para
+/// las estadísticas.
 ///
 /// Solo depende de [ReaderEngine], así que sirve para cualquier formato.
 class MarcoLector extends ConsumerStatefulWidget {
   const MarcoLector({
     super.key,
     required this.engine,
-    required this.titulo,
+    required this.libro,
     required this.vista,
     required this.barrasVisibles,
+    required this.control,
+    this.tipografia = false,
     this.acciones = const [],
   });
 
   final ReaderEngine engine;
-  final String titulo;
+  final Libro libro;
 
   /// Widget que dibuja el contenido del libro.
   final Widget vista;
 
   /// La vista lo alterna cuando el usuario toca el centro de la pantalla.
   final ValueNotifier<bool> barrasVisibles;
+
+  /// Ajustes de lectura del libro abierto.
+  final ControlAjustes control;
+
+  /// El formato admite ajustes de tipografía (fuente, tamaños, márgenes).
+  final bool tipografia;
 
   /// Botones propios del formato, a la derecha de la barra superior.
   final List<Widget> acciones;
@@ -42,9 +58,11 @@ class MarcoLector extends ConsumerStatefulWidget {
   ConsumerState<MarcoLector> createState() => _MarcoLectorState();
 }
 
-class _MarcoLectorState extends ConsumerState<MarcoLector> {
-  late final PlataformaAndroid _plataforma;
-  StreamSubscription<int>? _teclasVolumen;
+class _MarcoLectorState extends ConsumerState<MarcoLector>
+    with WidgetsBindingObserver {
+  /// Sesiones más cortas no cuentan para las estadísticas.
+  static const _sesionMinima = Duration(seconds: 10);
+
   final _claveScaffold = GlobalKey<ScaffoldState>();
   final _campoBusqueda = TextEditingController();
   final _focoBusqueda = FocusNode();
@@ -53,17 +71,42 @@ class _MarcoLectorState extends ConsumerState<MarcoLector> {
   /// Valor del deslizador mientras se arrastra (aún sin aplicar).
   double? _valorArrastrado;
 
+  /// Brillo que se muestra mientras se desliza por el borde izquierdo.
+  double? _brilloArrastrado;
+
+  late final PlataformaAndroid _plataforma;
+  late final AnotacionesRepository _anotaciones;
+  late final EstadisticasRepository _estadisticas;
+  late final Listenable _cambios;
+  StreamSubscription<int>? _teclasVolumen;
+
+  // Sesión de lectura, para las estadísticas.
+  final _inicio = DateTime.now();
+  final _tiempoLeyendo = Stopwatch()..start();
+  int? _indiceInicial;
+  int _indiceMaximo = 0;
+
   ReaderEngine get _motor => widget.engine;
+  AjustesLectura get _ajustes => widget.control.value.ajustes;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Se guardan aquí porque `ref` no se puede usar dentro de dispose().
+    _plataforma = ref.read(plataformaProvider);
+    _anotaciones = ref.read(anotacionesRepositoryProvider);
+    _estadisticas = ref.read(estadisticasRepositoryProvider);
+    _cambios = Listenable.merge([widget.barrasVisibles, widget.control]);
+
     widget.barrasVisibles.addListener(_ajustarBarrasDelSistema);
     _ajustarBarrasDelSistema();
+    widget.control.addListener(_aplicarAjustes);
+    _aplicarAjustes();
+    _motor.currentPosition.addListener(_anotarAvance);
 
     // Botones de volumen: Android solo los entrega a la app mientras el
     // lector está abierto y la opción de Ajustes está activada.
-    _plataforma = ref.read(plataformaProvider);
     _teclasVolumen = _plataforma.teclasVolumen.listen(
       (sentido) => sentido > 0 ? _motor.nextPage() : _motor.previousPage(),
     );
@@ -76,14 +119,54 @@ class _MarcoLectorState extends ConsumerState<MarcoLector> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _teclasVolumen?.cancel();
-    _plataforma.capturarVolumen(false);
     widget.barrasVisibles.removeListener(_ajustarBarrasDelSistema);
-    // Al salir del lector vuelven las barras del sistema.
+    widget.control.removeListener(_aplicarAjustes);
+    _motor.currentPosition.removeListener(_anotarAvance);
+
+    // Al salir del lector todo vuelve a como estaba en el resto de la app.
+    _plataforma
+      ..capturarVolumen(false)
+      ..fijarBrillo(null)
+      ..mantenerPantalla(false);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _guardarSesion();
+
     _campoBusqueda.dispose();
     _focoBusqueda.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Solo cuenta como lectura el tiempo con la app en primer plano.
+    if (state == AppLifecycleState.resumed) {
+      _tiempoLeyendo.start();
+    } else {
+      _tiempoLeyendo.stop();
+    }
+  }
+
+  void _anotarAvance() {
+    final indice = _motor.currentPosition.value?.indice;
+    if (indice == null) return;
+    _indiceInicial ??= indice;
+    if (indice > _indiceMaximo) _indiceMaximo = indice;
+  }
+
+  void _guardarSesion() {
+    _tiempoLeyendo.stop();
+    if (_tiempoLeyendo.elapsed < _sesionMinima) return;
+    final inicial = _indiceInicial;
+    _estadisticas.registrarSesion(
+      libroId: widget.libro.id,
+      inicio: _inicio,
+      segundos: _tiempoLeyendo.elapsed.inSeconds,
+      unidades: inicial == null || _indiceMaximo < inicial
+          ? 0
+          : _indiceMaximo - inicial,
+    );
   }
 
   /// Lectura a pantalla completa: sin las barras del lector tampoco se ven
@@ -94,6 +177,15 @@ class _MarcoLectorState extends ConsumerState<MarcoLector> {
           ? SystemUiMode.edgeToEdge
           : SystemUiMode.immersiveSticky,
     );
+  }
+
+  /// Aplica los ajustes de lectura cada vez que cambian.
+  void _aplicarAjustes() {
+    final ajustes = _ajustes;
+    _motor.applySettings(ajustes);
+    _plataforma
+      ..fijarBrillo(ajustes.brillo)
+      ..mantenerPantalla(ajustes.pantallaEncendida);
   }
 
   void _abrirBusqueda() {
@@ -120,6 +212,40 @@ class _MarcoLectorState extends ConsumerState<MarcoLector> {
     if (pagina != null) await _motor.goToIndex(pagina);
   }
 
+  Future<void> _anadirMarcador() async {
+    final posicion = _motor.currentPosition.value;
+    if (posicion == null || posicion.localizador.isEmpty) return;
+    final mensajes = ScaffoldMessenger.of(context);
+    final capitulo = posicion.capitulo;
+    final lugar = 'Página ${posicion.indice} de ${posicion.total}';
+    await _anotaciones.crear(
+      libroId: widget.libro.id,
+      tipo: TipoAnotacion.marcador,
+      localizador: posicion.localizador,
+      texto: capitulo == null ? lugar : '$capitulo · $lugar',
+    );
+    mensajes
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Marcador añadido')));
+  }
+
+  /// Deslizar por el borde izquierdo cambia el brillo.
+  void _alDeslizarBrillo(DragUpdateDetails detalles) {
+    final actual = _brilloArrastrado ?? _ajustes.brillo ?? 0.5;
+    // Recorrer unos 300 px equivale a todo el rango de brillo.
+    final nuevo = (actual - detalles.delta.dy / 300).clamp(0.02, 1.0);
+    setState(() => _brilloArrastrado = nuevo);
+    _plataforma.fijarBrillo(nuevo);
+  }
+
+  void _alSoltarBrillo(DragEndDetails _) {
+    final brillo = _brilloArrastrado;
+    setState(() => _brilloArrastrado = null);
+    if (brillo != null) {
+      widget.control.cambiar(_ajustes.copiarCon(brillo: brillo));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -132,23 +258,70 @@ class _MarcoLectorState extends ConsumerState<MarcoLector> {
         key: _claveScaffold,
         // El gesto de borde se reserva para pasar página.
         endDrawerEnableOpenDragGesture: false,
-        endDrawer: Drawer(child: _PanelIndice(motor: _motor)),
-        body: ValueListenableBuilder<bool>(
-          valueListenable: widget.barrasVisibles,
-          // La vista va como `child` para no reconstruirse al alternar barras.
+        endDrawer: Drawer(
+          child: PanelLateral(motor: _motor, libro: widget.libro),
+        ),
+        body: ListenableBuilder(
+          listenable: _cambios,
+          // La vista va como `child` para no reconstruirse con cada cambio.
           child: Positioned.fill(child: widget.vista),
-          builder: (context, visibles, vista) {
-            final mostrar = visibles || _buscando;
+          builder: (context, vista) {
+            final ajustes = _ajustes;
+            final mostrar = widget.barrasVisibles.value || _buscando;
+            final brillo = _brilloArrastrado;
             return Stack(
               children: [
                 vista!,
+                if (ajustes.luzCalida > 0)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ColoredBox(
+                        color: const Color(0xFFFF8F00)
+                            .withValues(alpha: ajustes.luzCalida * 0.3),
+                      ),
+                    ),
+                  ),
+                // Franja del borde izquierdo: deslizar cambia el brillo y
+                // tocar vuelve a la página anterior (como el resto del borde).
+                Positioned(
+                  left: 0,
+                  top: 96,
+                  bottom: 96,
+                  width: 28,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _motor.previousPage,
+                    onVerticalDragUpdate: _alDeslizarBrillo,
+                    onVerticalDragEnd: _alSoltarBrillo,
+                  ),
+                ),
+                if (brillo != null)
+                  Center(
+                    child: Chip(
+                      avatar: const Icon(Icons.brightness_6, size: 18),
+                      label: Text('Brillo ${(brillo * 100).round()} %'),
+                    ),
+                  ),
+                if (!mostrar && ajustes.muestraBarraEstado)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: IgnorePointer(
+                      child: BarraEstadoLector(
+                        motor: _motor,
+                        ajustes: ajustes,
+                        leerBateria: _plataforma.nivelBateria,
+                      ),
+                    ),
+                  ),
                 Positioned(
                   top: 0,
                   left: 0,
                   right: 0,
                   child: _BarraDeslizante(
                     visible: mostrar,
-                    // Algo más que su altura, para que tampoco asome la sombra.
+                    // Algo más que su altura, para que no asome la sombra.
                     oculta: const Offset(0, -1.2),
                     child: _buscando ? _barraBusqueda() : _barraSuperior(),
                   ),
@@ -179,7 +352,7 @@ class _MarcoLectorState extends ConsumerState<MarcoLector> {
           const BackButton(),
           Expanded(
             child: Text(
-              widget.titulo,
+              widget.libro.titulo,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium,
@@ -192,7 +365,7 @@ class _MarcoLectorState extends ConsumerState<MarcoLector> {
           ),
           IconButton(
             icon: const Icon(Icons.toc),
-            tooltip: 'Índice',
+            tooltip: 'Índice, marcadores y notas',
             onPressed: () => _claveScaffold.currentState?.openEndDrawer(),
           ),
           ...widget.acciones,
@@ -264,22 +437,20 @@ class _MarcoLectorState extends ConsumerState<MarcoLector> {
       child: ValueListenableBuilder<PosicionLectura?>(
         valueListenable: _motor.currentPosition,
         builder: (context, posicion, _) {
-          if (posicion == null) return const SizedBox.shrink();
-          final total = posicion.total;
-          final valor = (_valorArrastrado ?? posicion.indice.toDouble()).clamp(
-            1.0,
-            total.toDouble(),
-          );
+          final total = posicion?.total ?? 1;
+          final valor = (_valorArrastrado ?? (posicion?.indice ?? 1).toDouble())
+              .clamp(1.0, total.toDouble());
           return Row(
             children: [
               const SizedBox(width: 4),
-              Tooltip(
-                message: 'Ir a página',
-                child: TextButton(
-                  onPressed: () => _irAPagina(posicion),
-                  child: Text('${valor.round()} / $total'),
+              if (posicion != null)
+                Tooltip(
+                  message: 'Ir a página',
+                  child: TextButton(
+                    onPressed: () => _irAPagina(posicion),
+                    child: Text('${valor.round()} / $total'),
+                  ),
                 ),
-              ),
               Expanded(
                 child: total > 1
                     ? Slider(
@@ -295,6 +466,20 @@ class _MarcoLectorState extends ConsumerState<MarcoLector> {
                         },
                       )
                     : const SizedBox.shrink(),
+              ),
+              IconButton(
+                icon: const Icon(Icons.bookmark_add_outlined),
+                tooltip: 'Añadir marcador aquí',
+                onPressed: _anadirMarcador,
+              ),
+              IconButton(
+                icon: const Icon(Icons.tune),
+                tooltip: 'Ajustes de lectura',
+                onPressed: () => mostrarPanelAjustes(
+                  context,
+                  control: widget.control,
+                  tipografia: widget.tipografia,
+                ),
               ),
             ],
           );
@@ -351,91 +536,6 @@ class _BarraDeslizante extends StatelessWidget {
         child: child,
       ),
     );
-  }
-}
-
-class _PanelIndice extends StatefulWidget {
-  const _PanelIndice({required this.motor});
-
-  final ReaderEngine motor;
-
-  @override
-  State<_PanelIndice> createState() => _PanelIndiceState();
-}
-
-class _PanelIndiceState extends State<_PanelIndice> {
-  late final Future<List<EntradaIndice>> _indice = widget.motor.toc();
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text('Índice', style: tema.textTheme.titleLarge),
-          ),
-          Expanded(
-            child: FutureBuilder<List<EntradaIndice>>(
-              future: _indice,
-              builder: (context, datos) {
-                if (datos.hasError) {
-                  return const _MensajeIndice('No se pudo leer el índice.');
-                }
-                final entradas = datos.data;
-                if (entradas == null) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (entradas.isEmpty) {
-                  return const _MensajeIndice(
-                    'Este documento no tiene índice.',
-                  );
-                }
-                return ListView.builder(
-                  itemCount: entradas.length,
-                  itemBuilder: (context, i) {
-                    final entrada = entradas[i];
-                    final destino = entrada.localizador;
-                    return ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.only(
-                        left: 16.0 + 16 * entrada.nivel,
-                        right: 16,
-                      ),
-                      title: Text(
-                        entrada.titulo,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      enabled: destino != null,
-                      onTap: destino == null
-                          ? null
-                          : () {
-                              Navigator.of(context).pop();
-                              widget.motor.goTo(destino);
-                            },
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MensajeIndice extends StatelessWidget {
-  const _MensajeIndice(this.texto);
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(padding: const EdgeInsets.all(16), child: Text(texto));
   }
 }
 

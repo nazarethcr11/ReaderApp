@@ -8,6 +8,9 @@ abstract final class Rutas {
   static const onboarding = '/bienvenida';
   static const permisoDenegado = '/permiso-denegado';
 
+  /// Estadísticas de lectura (subruta de [ajustes]).
+  static const estadisticas = '$ajustes/estadisticas';
+
   /// Lector de un libro de la biblioteca.
   static const lectorPatron = '/reader/:id';
   static String lector(int libroId) => '/reader/$libroId';

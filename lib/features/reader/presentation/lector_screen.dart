@@ -9,7 +9,9 @@ import '../../../core/formats/formato_libro.dart';
 import '../../../core/formats/mobi.dart';
 import '../../library/data/biblioteca_repository.dart';
 import '../data/engines/foliate/foliate_reader_engine.dart';
+import '../../../core/storage/plataforma_android.dart';
 import '../data/engines/pdf/disposicion_pdf.dart';
+import '../data/preferencias_lector.dart';
 import 'foliate/lector_foliate.dart';
 import 'lector_pendiente_screen.dart';
 import 'pdf/lector_pdf.dart';
@@ -22,6 +24,8 @@ typedef _DatosLector = ({
   ModoPdf modoPdf,
   bool recortarPdf,
   ModoTexto modoTexto,
+  EstadoAjustes ajustes,
+  String directorioFuentes,
 });
 
 /// Pantalla de `/reader/:id`. Carga el libro y abre el lector de su formato;
@@ -48,6 +52,9 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
     await repositorio.registrarApertura(libro.id);
 
     final existe = await File(libro.ruta).exists();
+    final almacenamiento = await ref
+        .read(plataformaProvider)
+        .infoAlmacenamiento();
     final esKindle =
         libro.formato == FormatoLibro.mobi ||
         libro.formato == FormatoLibro.azw3;
@@ -66,6 +73,8 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
         ClavesPreferencias.lectorPdfRecortar,
       ),
       modoTexto: ModoTexto.values.asNameMap()[modoTexto] ?? ModoTexto.paginado,
+      ajustes: await ControlAjustes.cargar(preferencias, libro),
+      directorioFuentes: '${almacenamiento.directorioDatos}/fuentes',
     );
   }
 
@@ -109,6 +118,7 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
             libro: datos.libro,
             modoInicial: datos.modoPdf,
             recortarInicial: datos.recortarPdf,
+            ajustesIniciales: datos.ajustes,
           ),
           FormatoLibro.epub ||
           FormatoLibro.mobi ||
@@ -116,6 +126,8 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
           FormatoLibro.fb2 => LectorFoliate(
             libro: datos.libro,
             modoInicial: datos.modoTexto,
+            ajustesIniciales: datos.ajustes,
+            directorioFuentes: datos.directorioFuentes,
           ),
           _ => LectorPendiente(libro: datos.libro),
         };
