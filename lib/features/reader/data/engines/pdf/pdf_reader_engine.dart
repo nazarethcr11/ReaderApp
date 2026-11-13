@@ -141,6 +141,12 @@ class PdfReaderEngine implements ReaderEngine {
   Future<void> goToIndex(int indice) => _irAPagina(indice);
 
   @override
+  Future<void> nextPage() => pasarPagina(1);
+
+  @override
+  Future<void> previousPage() => pasarPagina(-1);
+
+  @override
   Future<List<EntradaIndice>> toc() => _indice ??= _cargarIndice();
 
   Future<List<EntradaIndice>> _cargarIndice() async {

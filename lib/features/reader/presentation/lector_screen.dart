@@ -6,8 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/preferencias_repository.dart';
 import '../../../core/formats/formato_libro.dart';
+import '../../../core/formats/mobi.dart';
 import '../../library/data/biblioteca_repository.dart';
+import '../data/engines/foliate/foliate_reader_engine.dart';
 import '../data/engines/pdf/disposicion_pdf.dart';
+import 'foliate/lector_foliate.dart';
 import 'lector_pendiente_screen.dart';
 import 'pdf/lector_pdf.dart';
 
@@ -15,8 +18,10 @@ import 'pdf/lector_pdf.dart';
 typedef _DatosLector = ({
   Libro libro,
   bool archivoExiste,
+  bool tieneDrm,
   ModoPdf modoPdf,
   bool recortarPdf,
+  ModoTexto modoTexto,
 });
 
 /// Pantalla de `/reader/:id`. Carga el libro y abre el lector de su formato;
@@ -42,14 +47,25 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
     // Abrir un libro anota la fecha y lo pasa de "Por leer" a "Leyendo".
     await repositorio.registrarApertura(libro.id);
 
-    final modo = await preferencias.leer(ClavesPreferencias.lectorPdfModo);
+    final existe = await File(libro.ruta).exists();
+    final esKindle =
+        libro.formato == FormatoLibro.mobi ||
+        libro.formato == FormatoLibro.azw3;
+    final modoPdf = await preferencias.leer(ClavesPreferencias.lectorPdfModo);
+    final modoTexto = await preferencias.leer(
+      ClavesPreferencias.lectorTextoModo,
+    );
     return (
       libro: libro,
-      archivoExiste: await File(libro.ruta).exists(),
-      modoPdf: ModoPdf.values.asNameMap()[modo] ?? ModoPdf.pagina,
+      archivoExiste: existe,
+      // Un libro con DRM está cifrado: se avisa en vez de intentar abrirlo.
+      tieneDrm:
+          existe && esKindle && (leerInfoMobi(libro.ruta)?.tieneDrm ?? false),
+      modoPdf: ModoPdf.values.asNameMap()[modoPdf] ?? ModoPdf.pagina,
       recortarPdf: await preferencias.leerBool(
         ClavesPreferencias.lectorPdfRecortar,
       ),
+      modoTexto: ModoTexto.values.asNameMap()[modoTexto] ?? ModoTexto.paginado,
     );
   }
 
@@ -78,11 +94,28 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
                 'Vuelve a escanear la biblioteca para actualizarla.',
           );
         }
+        if (datos.tieneDrm) {
+          return _Aviso(
+            titulo: datos.libro.titulo,
+            mensaje:
+                'Este libro está protegido con DRM.\n\n'
+                'Los libros comprados en tiendas como Kindle suelen ir '
+                'cifrados para que solo se abran en la app de la tienda. '
+                'MiLector no puede leerlos.',
+          );
+        }
         return switch (datos.libro.formato) {
           FormatoLibro.pdf => LectorPdf(
             libro: datos.libro,
             modoInicial: datos.modoPdf,
             recortarInicial: datos.recortarPdf,
+          ),
+          FormatoLibro.epub ||
+          FormatoLibro.mobi ||
+          FormatoLibro.azw3 ||
+          FormatoLibro.fb2 => LectorFoliate(
+            libro: datos.libro,
+            modoInicial: datos.modoTexto,
           ),
           _ => LectorPendiente(libro: datos.libro),
         };

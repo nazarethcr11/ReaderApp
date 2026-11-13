@@ -104,6 +104,12 @@ abstract class ReaderEngine {
   /// Va a la unidad [indice] (de 1 a `total`), como hace el deslizador.
   Future<void> goToIndex(int indice);
 
+  /// Pasa a la página siguiente (o avanza una pantalla en modo continuo).
+  Future<void> nextPage();
+
+  /// Vuelve a la página anterior.
+  Future<void> previousPage();
+
   /// Índice del libro, aplanado. Vacío si el libro no tiene.
   Future<List<EntradaIndice>> toc();
 

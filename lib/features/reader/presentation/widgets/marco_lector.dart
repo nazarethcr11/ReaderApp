@@ -1,14 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/storage/plataforma_android.dart';
+import '../../data/preferencias_lector.dart';
 import '../../domain/reader_engine.dart';
 
 /// Marco común de todos los lectores: barra superior (título, búsqueda,
 /// índice y acciones propias del formato), barra inferior (progreso e "ir a
 /// página") y panel lateral con el índice.
 ///
+/// También hace que los botones de volumen pasen de página, si está activado
+/// en Ajustes.
+///
 /// Solo depende de [ReaderEngine], así que sirve para cualquier formato.
-class MarcoLector extends StatefulWidget {
+class MarcoLector extends ConsumerStatefulWidget {
   const MarcoLector({
     super.key,
     required this.engine,
@@ -31,10 +39,12 @@ class MarcoLector extends StatefulWidget {
   final List<Widget> acciones;
 
   @override
-  State<MarcoLector> createState() => _MarcoLectorState();
+  ConsumerState<MarcoLector> createState() => _MarcoLectorState();
 }
 
-class _MarcoLectorState extends State<MarcoLector> {
+class _MarcoLectorState extends ConsumerState<MarcoLector> {
+  late final PlataformaAndroid _plataforma;
+  StreamSubscription<int>? _teclasVolumen;
   final _claveScaffold = GlobalKey<ScaffoldState>();
   final _campoBusqueda = TextEditingController();
   final _focoBusqueda = FocusNode();
@@ -49,10 +59,25 @@ class _MarcoLectorState extends State<MarcoLector> {
   void initState() {
     super.initState();
     widget.barrasVisibles.addListener(_ajustarBarrasDelSistema);
+    _ajustarBarrasDelSistema();
+
+    // Botones de volumen: Android solo los entrega a la app mientras el
+    // lector está abierto y la opción de Ajustes está activada.
+    _plataforma = ref.read(plataformaProvider);
+    _teclasVolumen = _plataforma.teclasVolumen.listen(
+      (sentido) => sentido > 0 ? _motor.nextPage() : _motor.previousPage(),
+    );
+    ref.listenManual(
+      teclasVolumenProvider,
+      (_, activo) => _plataforma.capturarVolumen(activo.value ?? true),
+      fireImmediately: true,
+    );
   }
 
   @override
   void dispose() {
+    _teclasVolumen?.cancel();
+    _plataforma.capturarVolumen(false);
     widget.barrasVisibles.removeListener(_ajustarBarrasDelSistema);
     // Al salir del lector vuelven las barras del sistema.
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -123,7 +148,8 @@ class _MarcoLectorState extends State<MarcoLector> {
                   right: 0,
                   child: _BarraDeslizante(
                     visible: mostrar,
-                    oculta: const Offset(0, -1),
+                    // Algo más que su altura, para que tampoco asome la sombra.
+                    oculta: const Offset(0, -1.2),
                     child: _buscando ? _barraBusqueda() : _barraSuperior(),
                   ),
                 ),
@@ -133,7 +159,7 @@ class _MarcoLectorState extends State<MarcoLector> {
                   right: 0,
                   child: _BarraDeslizante(
                     visible: mostrar && !_buscando,
-                    oculta: const Offset(0, 1),
+                    oculta: const Offset(0, 1.2),
                     child: _barraInferior(),
                   ),
                 ),

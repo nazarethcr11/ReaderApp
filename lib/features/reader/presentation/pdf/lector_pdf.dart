@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -9,7 +7,7 @@ import '../../../../core/database/preferencias_repository.dart';
 import '../../../library/data/biblioteca_repository.dart';
 import '../../data/engines/pdf/disposicion_pdf.dart';
 import '../../data/engines/pdf/pdf_reader_engine.dart';
-import '../../domain/reader_engine.dart';
+import '../guardado_posicion.dart';
 import '../widgets/marco_lector.dart';
 
 enum _AccionPdf { ajustarAncho, ajustarPagina, recortar }
@@ -34,19 +32,16 @@ class LectorPdf extends ConsumerStatefulWidget {
 
 class _LectorPdfState extends ConsumerState<LectorPdf> {
   late final PdfReaderEngine _motor;
-  late final BibliotecaRepository _repositorio;
+  late final GuardadoPosicion _guardado;
   late final PreferenciasRepository _preferencias;
   late final Widget _vista;
-  final _barrasVisibles = ValueNotifier<bool>(true);
-
-  Timer? _temporizadorGuardado;
-  PosicionLectura? _posicionSinGuardar;
+  // El libro se abre a pantalla completa; tocar el centro muestra las barras.
+  final _barrasVisibles = ValueNotifier<bool>(false);
 
   @override
   void initState() {
     super.initState();
-    // Se guardan aquí porque `ref` no se puede usar dentro de dispose().
-    _repositorio = ref.read(bibliotecaRepositoryProvider);
+    // Se guarda aquí porque `ref` no se puede usar más tarde, al cerrar.
     _preferencias = ref.read(preferenciasRepositoryProvider);
 
     _motor =
@@ -57,43 +52,20 @@ class _LectorPdfState extends ConsumerState<LectorPdf> {
           ..alTocarCentro = (() =>
               _barrasVisibles.value = !_barrasVisibles.value)
           ..open(widget.libro.ruta, posicionInicial: widget.libro.posicion);
-    _motor.currentPosition.addListener(_alCambiarPosicion);
+    _guardado = GuardadoPosicion(
+      repositorio: ref.read(bibliotecaRepositoryProvider),
+      libroId: widget.libro.id,
+      engine: _motor,
+    );
     _vista = _VistaPdf(motor: _motor);
   }
 
   @override
   void dispose() {
-    _temporizadorGuardado?.cancel();
-    _guardarPosicion();
-    _motor.currentPosition.removeListener(_alCambiarPosicion);
+    _guardado.dispose();
     _motor.dispose();
     _barrasVisibles.dispose();
     super.dispose();
-  }
-
-  /// Guarda la posición poco después de dejar de pasar páginas, para no
-  /// escribir en la base de datos en cada página de un desplazamiento rápido.
-  void _alCambiarPosicion() {
-    final posicion = _motor.currentPosition.value;
-    if (posicion == null) return;
-    _posicionSinGuardar = posicion;
-    _temporizadorGuardado?.cancel();
-    _temporizadorGuardado = Timer(
-      const Duration(milliseconds: 700),
-      _guardarPosicion,
-    );
-  }
-
-  void _guardarPosicion() {
-    final posicion = _posicionSinGuardar;
-    if (posicion == null) return;
-    _posicionSinGuardar = null;
-    _repositorio.guardarProgreso(
-      widget.libro.id,
-      posicion: posicion.localizador,
-      progreso: posicion.progreso,
-      terminado: posicion.esFinal,
-    );
   }
 
   void _alternarModo() {

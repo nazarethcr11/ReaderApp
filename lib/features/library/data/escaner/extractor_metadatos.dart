@@ -9,6 +9,7 @@ import 'package:xml/xml.dart';
 
 import '../../../../core/formats/detector_formato.dart';
 import '../../../../core/formats/formato_libro.dart';
+import '../../../../core/formats/mobi.dart';
 
 /// Título, autor y portada original de un libro. Cualquier campo puede faltar.
 class MetadatosLibro {
@@ -43,6 +44,7 @@ abstract final class ExtractorMetadatos {
         FormatoLibro.fb2 => _fb2(ruta, tamano),
         FormatoLibro.cbz => _cbz(ruta),
         FormatoLibro.pdf => _pdf(ruta, tamano),
+        FormatoLibro.mobi || FormatoLibro.azw3 => _mobi(ruta),
         _ => MetadatosLibro.vacio,
       };
     } catch (_) {
@@ -423,6 +425,18 @@ abstract final class ExtractorMetadatos {
       return utf8.decode(bytes.sublist(3), allowMalformed: true);
     }
     return latin1.decode(bytes);
+  }
+
+  // --------------------------------------------------------- MOBI / AZW3
+
+  static MetadatosLibro _mobi(String ruta) {
+    final info = leerInfoMobi(ruta);
+    if (info == null) return MetadatosLibro.vacio;
+    return MetadatosLibro(
+      titulo: _limpiar(info.titulo),
+      autor: _limpiar(info.autor),
+      portada: info.portada,
+    );
   }
 
   // ------------------------------------------------------------- Comunes

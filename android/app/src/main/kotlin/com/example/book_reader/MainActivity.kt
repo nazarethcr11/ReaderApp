@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -27,6 +28,9 @@ class MainActivity : FlutterActivity() {
     /** Respuesta pendiente mientras el selector de carpetas está abierto. */
     private var resultadoCarpeta: MethodChannel.Result? = null
 
+    /** El lector está abierto y quiere los botones de volumen. */
+    private var capturarVolumen = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         archivoInicial = leerArchivo(intent)
@@ -43,6 +47,10 @@ class MainActivity : FlutterActivity() {
                     archivoInicial = null
                 }
                 "infoAlmacenamiento" -> resultado.success(infoAlmacenamiento())
+                "capturarVolumen" -> {
+                    capturarVolumen = llamada.arguments as? Boolean ?: false
+                    resultado.success(null)
+                }
                 "elegirCarpeta" -> elegirCarpeta(resultado)
                 "liberarCarpeta" -> {
                     liberarCarpeta(llamada.argument<String>("uri"))
@@ -52,6 +60,24 @@ class MainActivity : FlutterActivity() {
             }
         }
         canal = nuevoCanal
+    }
+
+    /**
+     * Con el lector abierto, los botones de volumen se entregan a Flutter para
+     * pasar de página en lugar de cambiar el volumen.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val tecla = event.keyCode
+        if (capturarVolumen &&
+            (tecla == KeyEvent.KEYCODE_VOLUME_DOWN || tecla == KeyEvent.KEYCODE_VOLUME_UP)
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                val sentido = if (tecla == KeyEvent.KEYCODE_VOLUME_DOWN) 1 else -1
+                canal?.invokeMethod("teclaVolumen", sentido)
+            }
+            return true // También se consume al soltar, para que no suene.
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     /** La app ya estaba abierta y llega otro archivo por "Abrir con…". */

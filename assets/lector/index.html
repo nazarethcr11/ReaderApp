@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<!--
+  Página del lector de texto adaptable (EPUB, MOBI, AZW3, FB2).
+  La política de contenido solo permite recursos de esta misma página y los
+  que foliate-js genera en memoria (blob: y data:). Nada sale a internet y los
+  scripts incrustados en un libro no se ejecutan.
+-->
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self' blob: data:;
+  script-src 'self';
+  style-src 'self' blob: data: 'unsafe-inline';
+  img-src 'self' blob: data:;
+  font-src 'self' blob: data:;
+  media-src 'self' blob: data:;
+  frame-src 'self' blob:;
+  connect-src 'self' blob: data:;
+">
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+  }
+  foliate-view {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+</style>
+</head>
+<body>
+<script type="module" src="puente.js"></script>
+</body>
+</html>

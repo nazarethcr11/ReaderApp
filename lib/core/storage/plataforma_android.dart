@@ -28,6 +28,7 @@ class PlataformaAndroid {
   static const _canal = MethodChannel('milector/plataforma');
 
   final _archivos = StreamController<ArchivoRecibido>.broadcast();
+  final _volumen = StreamController<int>.broadcast();
 
   /// Archivos que llegan por "Abrir con…" mientras la app está abierta.
   Stream<ArchivoRecibido> get archivosRecibidos => _archivos.stream;
@@ -70,16 +71,29 @@ class PlataformaAndroid {
   Future<void> liberarCarpeta(String uri) =>
       _canal.invokeMethod<void>('liberarCarpeta', {'uri': uri});
 
+  /// Pulsaciones de los botones de volumen mientras están capturados:
+  /// 1 al bajar el volumen (página siguiente) y -1 al subirlo (anterior).
+  Stream<int> get teclasVolumen => _volumen.stream;
+
+  /// Con [activo], los botones de volumen dejan de cambiar el volumen y se
+  /// entregan por [teclasVolumen]. Hay que desactivarlo al salir del lector.
+  Future<void> capturarVolumen(bool activo) =>
+      _canal.invokeMethod<void>('capturarVolumen', activo);
+
   Future<void> _alRecibirLlamada(MethodCall llamada) async {
-    if (llamada.method == 'archivoRecibido') {
-      final mapa = llamada.arguments as Map<Object?, Object?>;
-      _archivos.add(ArchivoRecibido.desdeMapa(mapa));
+    switch (llamada.method) {
+      case 'archivoRecibido':
+        final mapa = llamada.arguments as Map<Object?, Object?>;
+        _archivos.add(ArchivoRecibido.desdeMapa(mapa));
+      case 'teclaVolumen':
+        _volumen.add(llamada.arguments as int);
     }
   }
 
   void cerrar() {
     _canal.setMethodCallHandler(null);
     _archivos.close();
+    _volumen.close();
   }
 }
 

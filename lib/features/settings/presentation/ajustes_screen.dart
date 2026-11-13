@@ -8,6 +8,7 @@ import '../../library/data/biblioteca_repository.dart';
 import '../../library/data/config_escaneo.dart';
 import '../../library/data/escaner/modelos_escaneo.dart';
 import '../../library/data/servicio_escaneo.dart';
+import '../../reader/data/preferencias_lector.dart';
 import 'modo_tema_provider.dart';
 
 /// Pestaña Ajustes: apariencia y acceso al almacenamiento.
@@ -33,6 +34,7 @@ class AjustesScreen extends ConsumerWidget {
     final config = ref.watch(configEscaneoProvider).value;
     final escaneo = ref.watch(escaneoProvider);
     final quitados = ref.watch(numQuitadosProvider).value ?? 0;
+    final teclasVolumen = ref.watch(teclasVolumenProvider).value ?? true;
     void cambiarConfig(ConfigEscaneo nueva) =>
         ref.read(configEscaneoProvider.notifier).cambiar(nueva);
 
@@ -149,6 +151,14 @@ class AjustesScreen extends ConsumerWidget {
               onTap: () =>
                   ref.read(bibliotecaRepositoryProvider).restaurarQuitados(),
             ),
+          const _TituloSeccion('Lectura'),
+          SwitchListTile(
+            title: const Text('Pasar página con los botones de volumen'),
+            subtitle: const Text('Solo mientras hay un libro abierto'),
+            value: teclasVolumen,
+            onChanged: (v) =>
+                ref.read(teclasVolumenProvider.notifier).cambiar(v),
+          ),
           const _TituloSeccion('Carpetas añadidas'),
           ...carpetas.when(
             data: (lista) => [
