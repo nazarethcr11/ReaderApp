@@ -178,6 +178,7 @@ class _FilaLibro extends StatelessWidget {
     final detalle = [
       libro.formato.etiqueta,
       formatearTamano(libro.tamano),
+      if (libro.progreso > 0) '${(libro.progreso * 100).round()} % leído',
       if (duplicado) 'Duplicado',
     ].join(' · ');
 

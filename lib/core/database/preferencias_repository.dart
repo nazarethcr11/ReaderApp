@@ -15,6 +15,9 @@ abstract final class ClavesPreferencias {
 
   static const bibliotecaVista = 'biblioteca_vista';
   static const bibliotecaOrden = 'biblioteca_orden';
+
+  static const lectorPdfModo = 'lector_pdf_modo';
+  static const lectorPdfRecortar = 'lector_pdf_recortar';
 }
 
 /// Lectura y escritura de ajustes clave-valor.

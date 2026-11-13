@@ -81,6 +81,13 @@ class Libros extends Table {
 
   DateTimeColumn get ultimaLectura => dateTime().nullable()();
 
+  /// Última posición de lectura, como localizador del motor de su formato
+  /// (en PDF, el número de página). Null si nunca se ha abierto.
+  TextColumn get posicion => text().nullable()();
+
+  /// Avance de la lectura, de 0 a 1.
+  RealColumn get progreso => real().withDefault(const Constant(0))();
+
   TextColumn get estado => textEnum<EstadoLectura>().withDefault(
     Constant(EstadoLectura.porLeer.name),
   )();
@@ -127,7 +134,7 @@ class AppDatabase extends _$AppDatabase {
     : super(ejecutor ?? driftDatabase(name: 'milector'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -138,6 +145,11 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(libros);
         await m.createTable(colecciones);
         await m.createTable(librosColecciones);
+      } else if (desde < 3) {
+        // Fase 3: posición de lectura. Si se viene de la versión 1, las
+        // columnas ya se han creado con la tabla.
+        await m.addColumn(libros, libros.posicion);
+        await m.addColumn(libros, libros.progreso);
       }
     },
     beforeOpen: (detalles) async {

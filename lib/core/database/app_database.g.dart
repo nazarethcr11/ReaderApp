@@ -665,6 +665,29 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _posicionMeta = const VerificationMeta(
+    'posicion',
+  );
+  @override
+  late final GeneratedColumn<String> posicion = GeneratedColumn<String>(
+    'posicion',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _progresoMeta = const VerificationMeta(
+    'progreso',
+  );
+  @override
+  late final GeneratedColumn<double> progreso = GeneratedColumn<double>(
+    'progreso',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<EstadoLectura, String> estado =
       GeneratedColumn<String>(
@@ -721,6 +744,8 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
     portadaPendiente,
     anadidoEn,
     ultimaLectura,
+    posicion,
+    progreso,
     estado,
     favorito,
     quitado,
@@ -842,6 +867,18 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
         ),
       );
     }
+    if (data.containsKey('posicion')) {
+      context.handle(
+        _posicionMeta,
+        posicion.isAcceptableOrUnknown(data['posicion']!, _posicionMeta),
+      );
+    }
+    if (data.containsKey('progreso')) {
+      context.handle(
+        _progresoMeta,
+        progreso.isAcceptableOrUnknown(data['progreso']!, _progresoMeta),
+      );
+    }
     if (data.containsKey('favorito')) {
       context.handle(
         _favoritoMeta,
@@ -921,6 +958,14 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}ultima_lectura'],
       ),
+      posicion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}posicion'],
+      ),
+      progreso: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}progreso'],
+      )!,
       estado: $LibrosTable.$converterestado.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -980,6 +1025,13 @@ class Libro extends DataClass implements Insertable<Libro> {
   final bool portadaPendiente;
   final DateTime anadidoEn;
   final DateTime? ultimaLectura;
+
+  /// Última posición de lectura, como localizador del motor de su formato
+  /// (en PDF, el número de página). Null si nunca se ha abierto.
+  final String? posicion;
+
+  /// Avance de la lectura, de 0 a 1.
+  final double progreso;
   final EstadoLectura estado;
   final bool favorito;
 
@@ -1001,6 +1053,8 @@ class Libro extends DataClass implements Insertable<Libro> {
     required this.portadaPendiente,
     required this.anadidoEn,
     this.ultimaLectura,
+    this.posicion,
+    required this.progreso,
     required this.estado,
     required this.favorito,
     required this.quitado,
@@ -1034,6 +1088,10 @@ class Libro extends DataClass implements Insertable<Libro> {
     if (!nullToAbsent || ultimaLectura != null) {
       map['ultima_lectura'] = Variable<DateTime>(ultimaLectura);
     }
+    if (!nullToAbsent || posicion != null) {
+      map['posicion'] = Variable<String>(posicion);
+    }
+    map['progreso'] = Variable<double>(progreso);
     {
       map['estado'] = Variable<String>(
         $LibrosTable.$converterestado.toSql(estado),
@@ -1068,6 +1126,10 @@ class Libro extends DataClass implements Insertable<Libro> {
       ultimaLectura: ultimaLectura == null && nullToAbsent
           ? const Value.absent()
           : Value(ultimaLectura),
+      posicion: posicion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(posicion),
+      progreso: Value(progreso),
       estado: Value(estado),
       favorito: Value(favorito),
       quitado: Value(quitado),
@@ -1096,6 +1158,8 @@ class Libro extends DataClass implements Insertable<Libro> {
       portadaPendiente: serializer.fromJson<bool>(json['portadaPendiente']),
       anadidoEn: serializer.fromJson<DateTime>(json['anadidoEn']),
       ultimaLectura: serializer.fromJson<DateTime?>(json['ultimaLectura']),
+      posicion: serializer.fromJson<String?>(json['posicion']),
+      progreso: serializer.fromJson<double>(json['progreso']),
       estado: $LibrosTable.$converterestado.fromJson(
         serializer.fromJson<String>(json['estado']),
       ),
@@ -1123,6 +1187,8 @@ class Libro extends DataClass implements Insertable<Libro> {
       'portadaPendiente': serializer.toJson<bool>(portadaPendiente),
       'anadidoEn': serializer.toJson<DateTime>(anadidoEn),
       'ultimaLectura': serializer.toJson<DateTime?>(ultimaLectura),
+      'posicion': serializer.toJson<String?>(posicion),
+      'progreso': serializer.toJson<double>(progreso),
       'estado': serializer.toJson<String>(
         $LibrosTable.$converterestado.toJson(estado),
       ),
@@ -1146,6 +1212,8 @@ class Libro extends DataClass implements Insertable<Libro> {
     bool? portadaPendiente,
     DateTime? anadidoEn,
     Value<DateTime?> ultimaLectura = const Value.absent(),
+    Value<String?> posicion = const Value.absent(),
+    double? progreso,
     EstadoLectura? estado,
     bool? favorito,
     bool? quitado,
@@ -1166,6 +1234,8 @@ class Libro extends DataClass implements Insertable<Libro> {
     ultimaLectura: ultimaLectura.present
         ? ultimaLectura.value
         : this.ultimaLectura,
+    posicion: posicion.present ? posicion.value : this.posicion,
+    progreso: progreso ?? this.progreso,
     estado: estado ?? this.estado,
     favorito: favorito ?? this.favorito,
     quitado: quitado ?? this.quitado,
@@ -1198,6 +1268,8 @@ class Libro extends DataClass implements Insertable<Libro> {
       ultimaLectura: data.ultimaLectura.present
           ? data.ultimaLectura.value
           : this.ultimaLectura,
+      posicion: data.posicion.present ? data.posicion.value : this.posicion,
+      progreso: data.progreso.present ? data.progreso.value : this.progreso,
       estado: data.estado.present ? data.estado.value : this.estado,
       favorito: data.favorito.present ? data.favorito.value : this.favorito,
       quitado: data.quitado.present ? data.quitado.value : this.quitado,
@@ -1221,6 +1293,8 @@ class Libro extends DataClass implements Insertable<Libro> {
           ..write('portadaPendiente: $portadaPendiente, ')
           ..write('anadidoEn: $anadidoEn, ')
           ..write('ultimaLectura: $ultimaLectura, ')
+          ..write('posicion: $posicion, ')
+          ..write('progreso: $progreso, ')
           ..write('estado: $estado, ')
           ..write('favorito: $favorito, ')
           ..write('quitado: $quitado')
@@ -1244,6 +1318,8 @@ class Libro extends DataClass implements Insertable<Libro> {
     portadaPendiente,
     anadidoEn,
     ultimaLectura,
+    posicion,
+    progreso,
     estado,
     favorito,
     quitado,
@@ -1266,6 +1342,8 @@ class Libro extends DataClass implements Insertable<Libro> {
           other.portadaPendiente == this.portadaPendiente &&
           other.anadidoEn == this.anadidoEn &&
           other.ultimaLectura == this.ultimaLectura &&
+          other.posicion == this.posicion &&
+          other.progreso == this.progreso &&
           other.estado == this.estado &&
           other.favorito == this.favorito &&
           other.quitado == this.quitado);
@@ -1286,6 +1364,8 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
   final Value<bool> portadaPendiente;
   final Value<DateTime> anadidoEn;
   final Value<DateTime?> ultimaLectura;
+  final Value<String?> posicion;
+  final Value<double> progreso;
   final Value<EstadoLectura> estado;
   final Value<bool> favorito;
   final Value<bool> quitado;
@@ -1304,6 +1384,8 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     this.portadaPendiente = const Value.absent(),
     this.anadidoEn = const Value.absent(),
     this.ultimaLectura = const Value.absent(),
+    this.posicion = const Value.absent(),
+    this.progreso = const Value.absent(),
     this.estado = const Value.absent(),
     this.favorito = const Value.absent(),
     this.quitado = const Value.absent(),
@@ -1323,6 +1405,8 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     this.portadaPendiente = const Value.absent(),
     this.anadidoEn = const Value.absent(),
     this.ultimaLectura = const Value.absent(),
+    this.posicion = const Value.absent(),
+    this.progreso = const Value.absent(),
     this.estado = const Value.absent(),
     this.favorito = const Value.absent(),
     this.quitado = const Value.absent(),
@@ -1348,6 +1432,8 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     Expression<bool>? portadaPendiente,
     Expression<DateTime>? anadidoEn,
     Expression<DateTime>? ultimaLectura,
+    Expression<String>? posicion,
+    Expression<double>? progreso,
     Expression<String>? estado,
     Expression<bool>? favorito,
     Expression<bool>? quitado,
@@ -1367,6 +1453,8 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
       if (portadaPendiente != null) 'portada_pendiente': portadaPendiente,
       if (anadidoEn != null) 'anadido_en': anadidoEn,
       if (ultimaLectura != null) 'ultima_lectura': ultimaLectura,
+      if (posicion != null) 'posicion': posicion,
+      if (progreso != null) 'progreso': progreso,
       if (estado != null) 'estado': estado,
       if (favorito != null) 'favorito': favorito,
       if (quitado != null) 'quitado': quitado,
@@ -1388,6 +1476,8 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     Value<bool>? portadaPendiente,
     Value<DateTime>? anadidoEn,
     Value<DateTime?>? ultimaLectura,
+    Value<String?>? posicion,
+    Value<double>? progreso,
     Value<EstadoLectura>? estado,
     Value<bool>? favorito,
     Value<bool>? quitado,
@@ -1407,6 +1497,8 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
       portadaPendiente: portadaPendiente ?? this.portadaPendiente,
       anadidoEn: anadidoEn ?? this.anadidoEn,
       ultimaLectura: ultimaLectura ?? this.ultimaLectura,
+      posicion: posicion ?? this.posicion,
+      progreso: progreso ?? this.progreso,
       estado: estado ?? this.estado,
       favorito: favorito ?? this.favorito,
       quitado: quitado ?? this.quitado,
@@ -1460,6 +1552,12 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     if (ultimaLectura.present) {
       map['ultima_lectura'] = Variable<DateTime>(ultimaLectura.value);
     }
+    if (posicion.present) {
+      map['posicion'] = Variable<String>(posicion.value);
+    }
+    if (progreso.present) {
+      map['progreso'] = Variable<double>(progreso.value);
+    }
     if (estado.present) {
       map['estado'] = Variable<String>(
         $LibrosTable.$converterestado.toSql(estado.value),
@@ -1491,6 +1589,8 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
           ..write('portadaPendiente: $portadaPendiente, ')
           ..write('anadidoEn: $anadidoEn, ')
           ..write('ultimaLectura: $ultimaLectura, ')
+          ..write('posicion: $posicion, ')
+          ..write('progreso: $progreso, ')
           ..write('estado: $estado, ')
           ..write('favorito: $favorito, ')
           ..write('quitado: $quitado')
@@ -2354,6 +2454,8 @@ typedef $$LibrosTableCreateCompanionBuilder = LibrosCompanion Function({
   Value<bool> portadaPendiente,
   Value<DateTime> anadidoEn,
   Value<DateTime?> ultimaLectura,
+  Value<String?> posicion,
+  Value<double> progreso,
   Value<EstadoLectura> estado,
   Value<bool> favorito,
   Value<bool> quitado,
@@ -2373,6 +2475,8 @@ typedef $$LibrosTableUpdateCompanionBuilder = LibrosCompanion Function({
   Value<bool> portadaPendiente,
   Value<DateTime> anadidoEn,
   Value<DateTime?> ultimaLectura,
+  Value<String?> posicion,
+  Value<double> progreso,
   Value<EstadoLectura> estado,
   Value<bool> favorito,
   Value<bool> quitado,
@@ -2481,6 +2585,16 @@ class $$LibrosTableFilterComposer
 
   ColumnFilters<DateTime> get ultimaLectura => $composableBuilder(
     column: $table.ultimaLectura,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get posicion => $composableBuilder(
+    column: $table.posicion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get progreso => $composableBuilder(
+    column: $table.progreso,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2605,6 +2719,16 @@ class $$LibrosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get posicion => $composableBuilder(
+    column: $table.posicion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get progreso => $composableBuilder(
+    column: $table.progreso,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get estado => $composableBuilder(
     column: $table.estado,
     builder: (column) => ColumnOrderings(column),
@@ -2684,6 +2808,12 @@ class $$LibrosTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get posicion =>
+      $composableBuilder(column: $table.posicion, builder: (column) => column);
+
+  GeneratedColumn<double> get progreso =>
+      $composableBuilder(column: $table.progreso, builder: (column) => column);
+
   GeneratedColumnWithTypeConverter<EstadoLectura, String> get estado =>
       $composableBuilder(column: $table.estado, builder: (column) => column);
 
@@ -2762,6 +2892,8 @@ class $$LibrosTableTableManager
                 Value<bool> portadaPendiente = const Value.absent(),
                 Value<DateTime> anadidoEn = const Value.absent(),
                 Value<DateTime?> ultimaLectura = const Value.absent(),
+                Value<String?> posicion = const Value.absent(),
+                Value<double> progreso = const Value.absent(),
                 Value<EstadoLectura> estado = const Value.absent(),
                 Value<bool> favorito = const Value.absent(),
                 Value<bool> quitado = const Value.absent(),
@@ -2780,6 +2912,8 @@ class $$LibrosTableTableManager
                 portadaPendiente: portadaPendiente,
                 anadidoEn: anadidoEn,
                 ultimaLectura: ultimaLectura,
+                posicion: posicion,
+                progreso: progreso,
                 estado: estado,
                 favorito: favorito,
                 quitado: quitado,
@@ -2800,6 +2934,8 @@ class $$LibrosTableTableManager
                 Value<bool> portadaPendiente = const Value.absent(),
                 Value<DateTime> anadidoEn = const Value.absent(),
                 Value<DateTime?> ultimaLectura = const Value.absent(),
+                Value<String?> posicion = const Value.absent(),
+                Value<double> progreso = const Value.absent(),
                 Value<EstadoLectura> estado = const Value.absent(),
                 Value<bool> favorito = const Value.absent(),
                 Value<bool> quitado = const Value.absent(),
@@ -2818,6 +2954,8 @@ class $$LibrosTableTableManager
                 portadaPendiente: portadaPendiente,
                 anadidoEn: anadidoEn,
                 ultimaLectura: ultimaLectura,
+                posicion: posicion,
+                progreso: progreso,
                 estado: estado,
                 favorito: favorito,
                 quitado: quitado,

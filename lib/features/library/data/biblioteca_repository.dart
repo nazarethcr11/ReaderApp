@@ -154,6 +154,33 @@ class BibliotecaRepository {
         .write(const LibrosCompanion(estado: Value(EstadoLectura.leyendo)));
   }
 
+  Future<Libro?> obtenerLibro(int id) {
+    return (_db.select(
+      _db.libros,
+    )..where((l) => l.id.equals(id))).getSingleOrNull();
+  }
+
+  /// Guarda dónde se quedó la lectura. Con [terminado] el libro pasa a
+  /// "Terminado"; nunca se le quita ese estado desde aquí.
+  Future<void> guardarProgreso(
+    int id, {
+    required String posicion,
+    required double progreso,
+    bool terminado = false,
+  }) {
+    return _actualizar(
+      id,
+      LibrosCompanion(
+        posicion: Value(posicion),
+        progreso: Value(progreso),
+        ultimaLectura: Value(DateTime.now()),
+        estado: terminado
+            ? const Value(EstadoLectura.terminado)
+            : const Value.absent(),
+      ),
+    );
+  }
+
   /// Oculta el libro (o lo restaura) sin tocar el archivo.
   Future<void> cambiarQuitado(int id, bool quitado) =>
       _actualizar(id, LibrosCompanion(quitado: Value(quitado)));

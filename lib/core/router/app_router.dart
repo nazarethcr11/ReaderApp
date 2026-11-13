@@ -9,7 +9,7 @@ import '../../features/library/presentation/recientes_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/permiso_denegado_screen.dart';
 import '../../features/reader/presentation/archivo_recibido_screen.dart';
-import '../../features/reader/presentation/lector_pendiente_screen.dart';
+import '../../features/reader/presentation/lector_screen.dart';
 import '../../features/settings/presentation/ajustes_screen.dart';
 import '../storage/acceso_almacenamiento.dart';
 import '../storage/archivo_recibido.dart';
@@ -75,7 +75,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rutas.lectorPatron,
         // Un id no numérico se trata como libro inexistente (-1).
-        builder: (context, state) => LectorPendienteScreen(
+        builder: (context, state) => LectorScreen(
           libroId: int.tryParse(state.pathParameters['id']!) ?? -1,
         ),
       ),
