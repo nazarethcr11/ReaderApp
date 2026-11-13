@@ -19,7 +19,9 @@ import 'pdf/lector_pdf.dart';
 /// Lo que hace falta saber antes de abrir un libro.
 typedef _DatosLector = ({
   Libro libro,
-  bool archivoExiste,
+
+  /// Motivo por el que el archivo no se puede leer; null si se puede.
+  String? problemaArchivo,
   bool tieneDrm,
   ModoPdf modoPdf,
   bool recortarPdf,
@@ -51,7 +53,8 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
     // Abrir un libro anota la fecha y lo pasa de "Por leer" a "Leyendo".
     await repositorio.registrarApertura(libro.id);
 
-    final existe = await File(libro.ruta).exists();
+    final problema = await _comprobarArchivo(libro.ruta);
+    final existe = problema == null;
     final almacenamiento = await ref
         .read(plataformaProvider)
         .infoAlmacenamiento();
@@ -64,7 +67,7 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
     );
     return (
       libro: libro,
-      archivoExiste: existe,
+      problemaArchivo: problema,
       // Un libro con DRM está cifrado: se avisa en vez de intentar abrirlo.
       tieneDrm:
           existe && esKindle && (leerInfoMobi(libro.ruta)?.tieneDrm ?? false),
@@ -76,6 +79,39 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
       ajustes: await ControlAjustes.cargar(preferencias, libro),
       directorioFuentes: '${almacenamiento.directorioDatos}/fuentes',
     );
+  }
+
+  /// Comprueba que el archivo se puede leer antes de entregárselo al motor.
+  /// Devuelve el mensaje para el usuario, o null si todo está bien.
+  static Future<String?> _comprobarArchivo(String ruta) async {
+    const reescanear = 'Vuelve a escanear la biblioteca para actualizarla.';
+    try {
+      final archivo = File(ruta);
+      if (!await archivo.exists()) {
+        return 'El archivo ya no está en su sitio: se ha movido, renombrado '
+            'o borrado. $reescanear';
+      }
+      // Leer un byte detecta la falta de permiso, que `exists` no ve.
+      final abierto = await archivo.open();
+      try {
+        if ((await abierto.read(1)).isEmpty) {
+          // Típico de una descarga o copia interrumpida.
+          return 'El archivo está vacío.';
+        }
+      } finally {
+        await abierto.close();
+      }
+      return null;
+    } on FileSystemException catch (e) {
+      // 13 = EACCES, 1 = EPERM.
+      final codigo = e.osError?.errorCode;
+      if (codigo == 13 || codigo == 1) {
+        return 'MiLector no tiene permiso para leer este archivo. Revisa el '
+            'permiso de almacenamiento en los ajustes de Android.';
+      }
+      return 'No se puede leer el archivo. Si está en una tarjeta SD, '
+          'comprueba que sigue insertada. $reescanear';
+    }
   }
 
   @override
@@ -95,12 +131,11 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
             mensaje: 'Este libro ya no está en la biblioteca.',
           );
         }
-        if (!datos.archivoExiste) {
+        final problema = datos.problemaArchivo;
+        if (problema != null) {
           return _Aviso(
             titulo: datos.libro.titulo,
-            mensaje:
-                'No se encuentra el archivo:\n${datos.libro.ruta}\n\n'
-                'Vuelve a escanear la biblioteca para actualizarla.',
+            mensaje: '$problema\n\n${datos.libro.ruta}',
           );
         }
         if (datos.tieneDrm) {

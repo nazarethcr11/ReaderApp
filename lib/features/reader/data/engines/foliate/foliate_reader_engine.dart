@@ -99,6 +99,15 @@ class FoliateReaderEngine implements ReaderEngine {
   final _busqueda = ValueNotifier<EstadoBusqueda>(EstadoBusqueda.vacio);
   final _listo = Completer<void>();
 
+  static const _tiempoAgotado = 'tiempo agotado';
+
+  /// Mide cuánto tarda en abrirse el libro (se anota en el registro).
+  final _cronometro = Stopwatch();
+
+  /// Milisegundos que tardó el WebView en cargar la página del lector.
+  int _msPaginaLista = 0;
+  Timer? _limite;
+
   InAppWebViewController? _web;
   AjustesLectura _ajustes;
   List<SubrayadoVisible> _subrayados = const [];
@@ -114,6 +123,14 @@ class FoliateReaderEngine implements ReaderEngine {
   Future<void> open(String ruta, {String? posicionInicial}) {
     _ruta = ruta;
     _posicionInicial = posicionInicial;
+    _cronometro.start();
+    // Si el WebView no llega a abrir el libro, se avisa en vez de dejar la
+    // pantalla en blanco para siempre.
+    _limite = Timer(const Duration(seconds: 40), () {
+      if (!_abierto && !_cerrado && error.value == null) {
+        _fallar(_tiempoAgotado);
+      }
+    });
     return _listo.future;
   }
 
@@ -174,6 +191,9 @@ class FoliateReaderEngine implements ReaderEngine {
   @override
   void dispose() {
     _cerrado = true;
+    _limite?.cancel();
+    // Sin esta referencia, el WebView y la memoria del libro se liberan al
+    // desmontarse el widget.
     _web = null;
     if (!_listo.isCompleted) _listo.complete();
     modo.dispose();
@@ -311,6 +331,7 @@ class FoliateReaderEngine implements ReaderEngine {
     final web = _web;
     final ruta = _ruta;
     if (_cerrado || web == null || ruta == null || _abierto) return;
+    _msPaginaLista = _cronometro.elapsedMilliseconds;
     try {
       final resultado = await web.callAsyncJavaScript(
         functionBody: 'return await window.lector.abrir(opciones);',
@@ -341,6 +362,11 @@ class FoliateReaderEngine implements ReaderEngine {
           ),
       ];
       _abierto = true;
+      _limite?.cancel();
+      debugPrint(
+        'Lector: libro abierto en ${_cronometro.elapsedMilliseconds} ms '
+        '(página lista a los $_msPaginaLista ms; ${datos['tiempos']})',
+      );
       if (!_listo.isCompleted) _listo.complete();
       // Los subrayados pudieron llegar antes de que el libro estuviera listo.
       if (_subrayados.isNotEmpty) await ponerSubrayados(_subrayados);
@@ -351,10 +377,24 @@ class FoliateReaderEngine implements ReaderEngine {
     }
   }
 
+  /// Muestra un mensaje comprensible en lugar del error técnico.
   void _fallar(String? detalle) {
-    error.value = detalle == null || detalle.isEmpty
-        ? 'No se pudo abrir el libro.'
-        : 'No se pudo abrir el libro.\n\n$detalle';
+    _limite?.cancel();
+    final tecnico = detalle ?? '';
+    final String causa;
+    if (tecnico.contains('not supported') ||
+        tecnico.contains('File not found')) {
+      causa = 'El archivo no tiene un formato de libro reconocible.';
+    } else if (tecnico == _tiempoAgotado) {
+      causa =
+          'El libro tarda demasiado en abrirse. Puede ser demasiado '
+          'grande para este dispositivo.';
+    } else {
+      causa = 'El archivo puede estar dañado o incompleto.';
+    }
+    error.value =
+        'No se pudo abrir el libro.\n\n$causa'
+        '${tecnico.isEmpty || tecnico == _tiempoAgotado ? '' : '\n\nDetalle: $tecnico'}';
     if (!_listo.isCompleted) _listo.complete();
   }
 

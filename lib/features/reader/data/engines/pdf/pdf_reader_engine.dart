@@ -67,6 +67,9 @@ class PdfReaderEngine implements ReaderEngine {
   final _busqueda = ValueNotifier<EstadoBusqueda>(EstadoBusqueda.vacio);
   final _listo = Completer<void>();
 
+  /// Mide cuánto tarda en abrirse el PDF (se anota en el registro).
+  final _cronometro = Stopwatch();
+
   /// Zona con contenido de cada página ya medida, en fracciones de página.
   /// Un valor null significa "medida, sin márgenes que recortar".
   final _recortes = <int, Rect?>{};
@@ -108,6 +111,7 @@ class PdfReaderEngine implements ReaderEngine {
 
   @override
   Future<void> open(String ruta, {String? posicionInicial}) {
+    _cronometro.start();
     _ruta = ruta;
     _paginaInicial = math.max(1, int.tryParse(posicionInicial ?? '') ?? 1);
     return _listo.future;
@@ -182,6 +186,7 @@ class PdfReaderEngine implements ReaderEngine {
       }
     }
 
+    if (_cerrado || !_controlador.isReady) return entradas;
     recorrer(await _controlador.document.loadOutline(), 0);
     return entradas;
   }
@@ -208,6 +213,9 @@ class PdfReaderEngine implements ReaderEngine {
   @override
   void dispose() {
     _cerrado = true;
+    // Quien esperase al documento (p. ej. el índice) no debe quedar colgado
+    // si el PDF nunca llegó a abrirse.
+    if (!_listo.isCompleted) _listo.complete();
     _buscador
       ?..removeListener(_alCambiarBusqueda)
       ..dispose();
@@ -252,7 +260,12 @@ class PdfReaderEngine implements ReaderEngine {
     _buscador ??= PdfTextSearcher(_controlador)
       ..addListener(_alCambiarBusqueda);
     _actualizarPosicion(_pagina);
-    if (!_listo.isCompleted) _listo.complete();
+    if (!_listo.isCompleted) {
+      debugPrint(
+        'Lector: PDF abierto en ${_cronometro.elapsedMilliseconds} ms',
+      );
+      _listo.complete();
+    }
     _irAPagina(_paginaInicial, animar: false, zoomContinuo: 1);
   }
 

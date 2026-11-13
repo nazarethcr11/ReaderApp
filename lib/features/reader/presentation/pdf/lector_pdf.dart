@@ -69,7 +69,11 @@ class _LectorPdfState extends ConsumerState<LectorPdf> {
       libroId: widget.libro.id,
       engine: _motor,
     );
-    _vista = _VistaPdf(motor: _motor);
+    _vista = _VistaPdf(
+      motor: _motor,
+      // Si el PDF no abre, se muestran las barras para poder volver atrás.
+      alFallar: () => _barrasVisibles.value = true,
+    );
   }
 
   @override
@@ -152,9 +156,12 @@ class _LectorPdfState extends ConsumerState<LectorPdf> {
 /// Visor de pdfrx configurado por el motor. Se crea una sola vez; solo se
 /// reconstruye al cambiar de modo, de tamaño o de tema.
 class _VistaPdf extends StatelessWidget {
-  const _VistaPdf({required this.motor});
+  const _VistaPdf({required this.motor, required this.alFallar});
 
   final PdfReaderEngine motor;
+
+  /// Se llama si el documento no se pudo cargar.
+  final VoidCallback alFallar;
 
   /// Invierte los colores de la página: blanco pasa a negro y al revés.
   static const _invertir = ColorFilter.matrix(<double>[
@@ -215,10 +222,27 @@ class _VistaPdf extends StatelessWidget {
                 activeMatchTextColor: Colors.orange.withValues(alpha: 0.6),
                 pagePaintCallbacks: resaltados,
                 onViewerReady: motor.alEstarListo,
+                onDocumentLoadFinished: (_, cargado) {
+                  if (!cargado) alFallar();
+                },
                 onPageChanged: motor.alCambiarPagina,
                 onInteractionStart: motor.alEmpezarGesto,
                 onInteractionEnd: motor.alTerminarGesto,
                 onGeneralTap: motor.alTocar,
+                // PDF dañado o con contraseña: aviso en vez del error técnico.
+                errorBannerBuilder: (context, error, _, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      '$error'.toLowerCase().contains('password')
+                          ? 'Este PDF está protegido con contraseña.\n\n'
+                                'MiLector todavía no puede abrir PDF protegidos.'
+                          : 'No se pudo abrir el PDF.\n\n'
+                                'El archivo puede estar dañado o incompleto.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
                 // Sin teclado físico no hace falta, y así el visor no le
                 // quita el foco al campo de búsqueda.
                 keyHandlerParams: const PdfViewerKeyHandlerParams(

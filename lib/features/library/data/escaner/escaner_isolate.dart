@@ -20,6 +20,9 @@ void ejecutarEscaneo(PeticionEscaneo peticion) {
   }
 }
 
+/// Separador de rutas: `/` en Android, `\` al probar el escáner en Windows.
+final _sep = Platform.pathSeparator;
+
 class _Escaner {
   _Escaner(this.peticion);
 
@@ -53,7 +56,7 @@ class _Escaner {
     final desaparecidas = [
       for (final ruta in peticion.conocidos.keys)
         if (!_vistos.contains(ruta) &&
-            _raicesLeidas.any((raiz) => ruta.startsWith('$raiz/')))
+            _raicesLeidas.any((raiz) => ruta.startsWith('$raiz$_sep')))
           ruta,
     ];
     peticion.puerto.send(
@@ -95,8 +98,8 @@ class _Escaner {
         if (_config.excluirOcultas && nombre.startsWith('.')) continue;
         if (entrada is Directory) {
           if (_config.excluirAndroid &&
-              (entrada.path == '$raiz/Android/data' ||
-                  entrada.path == '$raiz/Android/obb')) {
+              (entrada.path == '$raiz${_sep}Android${_sep}data' ||
+                  entrada.path == '$raiz${_sep}Android${_sep}obb')) {
             continue;
           }
           pendientes.add(entrada);
@@ -218,5 +221,5 @@ class _Escaner {
   }
 
   static String _nombre(String ruta) =>
-      ruta.substring(ruta.lastIndexOf('/') + 1);
+      ruta.substring(ruta.lastIndexOf(_sep) + 1);
 }

@@ -131,14 +131,18 @@ const contenidos = () => vista?.renderer.getContents?.() ?? []
 
 window.lector = {
     async abrir({ url, nombre, posicion, modo, ajustes: ajustesIniciales }) {
+        // Cuánto tarda cada paso, para el registro de rendimiento.
+        const inicio = performance.now()
         const respuesta = await fetch(url)
         if (!respuesta.ok) throw new Error('No se pudo leer el archivo del libro')
         // foliate-js decide el formato por el contenido y por el nombre.
         const archivo = new File([await respuesta.blob()], nombre)
+        const leido = performance.now()
 
         vista = document.createElement('foliate-view')
         document.body.append(vista)
         await vista.open(archivo)
+        const analizado = performance.now()
 
         // `vista` ya escucha este evento y actualiza `lastLocation` antes de
         // que llegue aquí.
@@ -170,6 +174,11 @@ window.lector = {
         return {
             indice: aplanarIndice(vista.book.toc, 0),
             maquetacionFija: vista.isFixedLayout === true,
+            tiempos: {
+                lectura: Math.round(leido - inicio),
+                analisis: Math.round(analizado - leido),
+                dibujo: Math.round(performance.now() - analizado),
+            },
         }
     },
 

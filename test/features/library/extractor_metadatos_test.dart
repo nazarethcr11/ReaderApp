@@ -43,6 +43,37 @@ void main() {
     });
   });
 
+  group('detección de codificación', () {
+    Uint8List xml(String declaracion, List<int> cuerpo) =>
+        Uint8List.fromList([...declaracion.codeUnits, ...cuerpo]);
+
+    test('UTF-8 declarado', () {
+      final bytes = xml(
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        utf8.encode('<a>Ñandú</a>'),
+      );
+      expect(ExtractorMetadatos.decodificarXml(bytes), contains('Ñandú'));
+    });
+
+    test('sin declaración se asume UTF-8', () {
+      final bytes = Uint8List.fromList(utf8.encode('<a>camión</a>'));
+      expect(ExtractorMetadatos.decodificarXml(bytes), '<a>camión</a>');
+    });
+
+    test('otras codificaciones de un byte se leen como Latin-1', () {
+      final bytes = xml(
+        '<?xml version="1.0" encoding="ISO-8859-1"?>',
+        latin1.encode('<a>señor</a>'),
+      );
+      expect(ExtractorMetadatos.decodificarXml(bytes), contains('señor'));
+    });
+
+    test('UTF-8 mal formado no lanza errores', () {
+      final bytes = xml('<?xml version="1.0"?>', [0x3C, 0x61, 0x3E, 0xFF]);
+      expect(() => ExtractorMetadatos.decodificarXml(bytes), returnsNormally);
+    });
+  });
+
   group('PDF', () {
     test('lee cadenas literales con escapes y hexadecimales UTF-16', () {
       const pdf =

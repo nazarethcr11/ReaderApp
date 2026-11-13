@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marca de MiLector: un libro abierto. Se usa en el icono y en el splash. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFF4ECD8"
+        android:pathData="M12,6 C10,4.5 6.5,4 3,4.5 V18.5 C6.5,18 10,18.5 12,20 C14,18.5 17.5,18 21,18.5 V4.5 C17.5,4 14,4.5 12,6 Z" />
+    <path
+        android:strokeColor="#FF8D5524"
+        android:strokeWidth="0.9"
+        android:pathData="M12,6.2 V19.8" />
+</vector>
