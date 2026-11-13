@@ -20,6 +20,9 @@ import 'pdf/lector_pdf.dart';
 typedef _DatosLector = ({
   Libro libro,
 
+  /// Localizador donde se quedó la lectura; null si nunca se ha abierto.
+  String? posicion,
+
   /// Motivo por el que el archivo no se puede leer; null si se puede.
   String? problemaArchivo,
   bool tieneDrm,
@@ -67,6 +70,7 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
     );
     return (
       libro: libro,
+      posicion: (await repositorio.obtenerProgreso(libro.id))?.posicion,
       problemaArchivo: problema,
       // Un libro con DRM está cifrado: se avisa en vez de intentar abrirlo.
       tieneDrm:
@@ -151,6 +155,7 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
         return switch (datos.libro.formato) {
           FormatoLibro.pdf => LectorPdf(
             libro: datos.libro,
+            posicionInicial: datos.posicion,
             modoInicial: datos.modoPdf,
             recortarInicial: datos.recortarPdf,
             ajustesIniciales: datos.ajustes,
@@ -160,6 +165,7 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
           FormatoLibro.azw3 ||
           FormatoLibro.fb2 => LectorFoliate(
             libro: datos.libro,
+            posicionInicial: datos.posicion,
             modoInicial: datos.modoTexto,
             ajustesIniciales: datos.ajustes,
             directorioFuentes: datos.directorioFuentes,

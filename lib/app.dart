@@ -11,6 +11,13 @@ import 'core/storage/plataforma_android.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/presentation/modo_tema_provider.dart';
 
+/// La app solo está en español: fechas, selectores de fecha y textos internos
+/// de Material (tooltips, "Atrás"…) salen en español aunque el sistema esté
+/// en otro idioma. Los delegados de material_ui incluyen los de Cupertino y
+/// Widgets de flutter_localizations.
+const _idioma = Locale('es');
+const _delegadosIdioma = GlobalMaterialLocalizations.delegates;
+
 /// Raíz de la app: tema, navegación y escucha de archivos recibidos.
 class MiLectorApp extends ConsumerStatefulWidget {
   const MiLectorApp({super.key});
@@ -73,6 +80,9 @@ class _MiLectorAppState extends ConsumerState<MiLectorApp>
         theme: AppTheme.claro(),
         darkTheme: AppTheme.oscuro(),
         themeMode: modoTema,
+        locale: _idioma,
+        supportedLocales: const [_idioma],
+        localizationsDelegates: _delegadosIdioma,
         home: _PantallaArranque(
           error: errorAcceso,
           alReintentar: () => ref.invalidate(accesoProvider),
@@ -86,6 +96,9 @@ class _MiLectorAppState extends ConsumerState<MiLectorApp>
       theme: AppTheme.claro(),
       darkTheme: AppTheme.oscuro(),
       themeMode: modoTema,
+      locale: _idioma,
+      supportedLocales: const [_idioma],
+      localizationsDelegates: _delegadosIdioma,
       routerConfig: ref.watch(routerProvider),
     );
   }

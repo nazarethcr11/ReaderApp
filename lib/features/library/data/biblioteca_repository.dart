@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/database_provider.dart';
 import 'escaner/modelos_escaneo.dart';
 
 /// Colección junto con el número de libros que contiene.
@@ -17,11 +18,21 @@ class BibliotecaRepository {
 
   // ------------------------------------------------------------- Lectura
 
-  /// Libros visibles (sin los que el usuario quitó de la biblioteca).
+  /// Libros visibles: ni quitados por el usuario ni no disponibles.
+  Expression<bool> _visible($LibrosTable l) =>
+      l.quitado.equals(false) & l.noDisponibleDesde.isNull();
+
   Stream<List<Libro>> observarLibros() {
-    return (_db.select(
-      _db.libros,
-    )..where((l) => l.quitado.equals(false))).watch();
+    return (_db.select(_db.libros)..where(_visible)).watch();
+  }
+
+  /// Libros cuyo archivo no encontró el último escaneo, del más reciente al
+  /// más antiguo.
+  Stream<List<Libro>> observarNoDisponibles() {
+    return (_db.select(_db.libros)
+          ..where((l) => l.noDisponibleDesde.isNotNull())
+          ..orderBy([(l) => OrderingTerm.desc(l.noDisponibleDesde)]))
+        .watch();
   }
 
   Stream<Libro?> observarLibro(int id) {
@@ -43,7 +54,10 @@ class BibliotecaRepository {
     final hash = libro.hashParcial;
     if (hash == null) return Future.value(const []);
     return (_db.select(_db.libros)..where(
-          (l) => l.hashParcial.equals(hash) & l.id.equals(libro.id).not(),
+          (l) =>
+              l.hashParcial.equals(hash) &
+              l.id.equals(libro.id).not() &
+              l.noDisponibleDesde.isNull(),
         ))
         .get();
   }
@@ -51,10 +65,18 @@ class BibliotecaRepository {
   // ------------------------------------------------------------- Escaneo
 
   /// Huella (tamaño y fecha) de todos los archivos registrados, incluidos
-  /// los quitados, para que el escáner no los reprocese.
-  Future<Map<String, HuellaArchivo>> archivosConocidos() async {
+  /// los quitados y los no disponibles, para que el escáner no los
+  /// reprocese; y las rutas de los no disponibles.
+  Future<({Map<String, HuellaArchivo> huellas, Set<String> noDisponibles})>
+  archivosConocidos() async {
     final filas = await _db.select(_db.libros).get();
-    return {for (final l in filas) l.ruta: (l.tamano, l.modificadoMs)};
+    return (
+      huellas: {for (final l in filas) l.ruta: (l.tamano, l.modificadoMs)},
+      noDisponibles: {
+        for (final l in filas)
+          if (l.noDisponibleDesde != null) l.ruta,
+      },
+    );
   }
 
   /// Inserta libros nuevos y actualiza los modificados. En los modificados
@@ -87,6 +109,8 @@ class BibliotecaRepository {
               autor: Value(a.autor),
               rutaPortada: Value(a.rutaPortada),
               portadaPendiente: Value(a.portadaPendiente),
+              // Si estaba no disponible, ha vuelto (aunque modificado).
+              noDisponibleDesde: const Value(null),
             ),
             target: [_db.libros.ruta],
           ),
@@ -95,13 +119,49 @@ class BibliotecaRepository {
     });
   }
 
-  Future<void> eliminarRutas(List<String> rutas) async {
-    // Por tandas: SQLite limita el número de parámetros por consulta.
+  /// Aplica el resultado de un escaneo terminado sin errores: los
+  /// [desaparecidos] pasan a no disponibles (con [fecha]) y los
+  /// [reaparecidos] vuelven a la biblioteca. No se borra nada.
+  Future<void> aplicarDisponibilidad({
+    required List<String> desaparecidos,
+    required List<String> reaparecidos,
+    DateTime? fecha,
+  }) {
+    final cuando = fecha ?? DateTime.now();
+    return _db.transaction(() async {
+      // Por tandas: SQLite limita el número de parámetros por consulta.
+      for (final tanda in _tandas(desaparecidos)) {
+        await (_db.update(_db.libros)
+              ..where((l) => l.ruta.isIn(tanda) & l.noDisponibleDesde.isNull()))
+            .write(LibrosCompanion(noDisponibleDesde: Value(cuando)));
+      }
+      for (final tanda in _tandas(reaparecidos)) {
+        await (_db.update(_db.libros)..where((l) => l.ruta.isIn(tanda))).write(
+          const LibrosCompanion(noDisponibleDesde: Value(null)),
+        );
+      }
+    });
+  }
+
+  static Iterable<List<String>> _tandas(List<String> rutas) sync* {
     for (var i = 0; i < rutas.length; i += 500) {
-      final fin = i + 500 < rutas.length ? i + 500 : rutas.length;
-      final tanda = rutas.sublist(i, fin);
-      await (_db.delete(_db.libros)..where((l) => l.ruta.isIn(tanda))).go();
+      yield rutas.sublist(i, i + 500 < rutas.length ? i + 500 : rutas.length);
     }
+  }
+
+  /// Borra un libro no disponible con todo su historial (progreso,
+  /// anotaciones, sesiones y colecciones, en cascada).
+  Future<void> purgarNoDisponible(int id) {
+    return (_db.delete(
+      _db.libros,
+    )..where((l) => l.id.equals(id) & l.noDisponibleDesde.isNotNull())).go();
+  }
+
+  /// Borra todos los libros no disponibles. Devuelve cuántos.
+  Future<int> purgarNoDisponibles() {
+    return (_db.delete(
+      _db.libros,
+    )..where((l) => l.noDisponibleDesde.isNotNull())).go();
   }
 
   Future<List<Libro>> pdfSinPortada() {
@@ -160,24 +220,57 @@ class BibliotecaRepository {
     )..where((l) => l.id.equals(id))).getSingleOrNull();
   }
 
-  /// Guarda dónde se quedó la lectura. Con [terminado] el libro pasa a
-  /// "Terminado"; nunca se le quita ese estado desde aquí.
+  /// Anota la hora de lectura (al cerrar el lector o pasar a segundo plano).
+  /// No se hace con cada página para no recalcular la biblioteca.
+  Future<void> anotarUltimaLectura(int id) =>
+      _actualizar(id, LibrosCompanion(ultimaLectura: Value(DateTime.now())));
+
+  /// Guarda dónde se quedó la lectura, en `progreso_lectura`. Con
+  /// [terminado] el libro pasa a "Terminado" (solo si no lo estaba ya, para
+  /// no tocar `libros` de nuevo); nunca se le quita ese estado desde aquí.
   Future<void> guardarProgreso(
     int id, {
     required String posicion,
     required double progreso,
     bool terminado = false,
-  }) {
-    return _actualizar(
-      id,
-      LibrosCompanion(
-        posicion: Value(posicion),
-        progreso: Value(progreso),
-        ultimaLectura: Value(DateTime.now()),
-        estado: terminado
-            ? const Value(EstadoLectura.terminado)
-            : const Value.absent(),
-      ),
+  }) async {
+    await _db
+        .into(_db.progresoLectura)
+        .insertOnConflictUpdate(
+          ProgresoLecturaCompanion.insert(
+            libroId: Value(id),
+            posicion: posicion,
+            progreso: Value(progreso),
+            actualizadoEn: Value(DateTime.now()),
+          ),
+        );
+    if (terminado) {
+      await (_db.update(_db.libros)..where(
+            (l) =>
+                l.id.equals(id) &
+                l.estado.equalsValue(EstadoLectura.terminado).not(),
+          ))
+          .write(const LibrosCompanion(estado: Value(EstadoLectura.terminado)));
+    }
+  }
+
+  Future<Progreso?> obtenerProgreso(int id) {
+    return (_db.select(
+      _db.progresoLectura,
+    )..where((p) => p.libroId.equals(id))).getSingleOrNull();
+  }
+
+  /// Avance (0–1) de cada libro con progreso guardado, por id.
+  Stream<Map<int, double>> observarProgresos() {
+    final consulta = _db.selectOnly(_db.progresoLectura)
+      ..addColumns([_db.progresoLectura.libroId, _db.progresoLectura.progreso]);
+    return consulta.watch().map(
+      (filas) => {
+        for (final f in filas)
+          f.read(_db.progresoLectura.libroId)!: f.read(
+            _db.progresoLectura.progreso,
+          )!,
+      },
     );
   }
 
@@ -207,12 +300,17 @@ class BibliotecaRepository {
   // --------------------------------------------------------- Colecciones
 
   Stream<List<ColeccionConTotal>> observarColecciones() {
-    final total = _db.librosColecciones.libroId.count();
+    // Solo cuentan los libros visibles, los mismos que muestra la colección.
+    final total = _db.libros.id.count(filter: _visible(_db.libros));
     final consulta =
         _db.select(_db.colecciones).join([
             leftOuterJoin(
               _db.librosColecciones,
               _db.librosColecciones.coleccionId.equalsExp(_db.colecciones.id),
+            ),
+            leftOuterJoin(
+              _db.libros,
+              _db.libros.id.equalsExp(_db.librosColecciones.libroId),
             ),
           ])
           ..addColumns([total])
@@ -245,7 +343,7 @@ class BibliotecaRepository {
           ])
           ..where(
             _db.librosColecciones.coleccionId.equals(coleccionId) &
-                _db.libros.quitado.equals(false),
+                _visible(_db.libros),
           )
           ..orderBy([OrderingTerm.asc(_db.libros.titulo)]);
     return consulta.watch().map(
@@ -307,6 +405,16 @@ final librosProvider = StreamProvider<List<Libro>>(
 
 final libroProvider = StreamProvider.family<Libro?, int>(
   (ref, id) => ref.watch(bibliotecaRepositoryProvider).observarLibro(id),
+);
+
+final noDisponiblesProvider = StreamProvider<List<Libro>>(
+  (ref) => ref.watch(bibliotecaRepositoryProvider).observarNoDisponibles(),
+);
+
+/// Avance de lectura por id de libro. Cada fila de la biblioteca lee solo el
+/// suyo, así guardar la posición no recalcula toda la biblioteca.
+final progresosProvider = StreamProvider<Map<int, double>>(
+  (ref) => ref.watch(bibliotecaRepositoryProvider).observarProgresos(),
 );
 
 final numQuitadosProvider = StreamProvider<int>(

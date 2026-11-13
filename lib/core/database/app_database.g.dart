@@ -665,29 +665,6 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
-  static const VerificationMeta _posicionMeta = const VerificationMeta(
-    'posicion',
-  );
-  @override
-  late final GeneratedColumn<String> posicion = GeneratedColumn<String>(
-    'posicion',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _progresoMeta = const VerificationMeta(
-    'progreso',
-  );
-  @override
-  late final GeneratedColumn<double> progreso = GeneratedColumn<double>(
-    'progreso',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
   static const VerificationMeta _ajustesPropiosMeta = const VerificationMeta(
     'ajustesPropios',
   );
@@ -739,6 +716,18 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _noDisponibleDesdeMeta = const VerificationMeta(
+    'noDisponibleDesde',
+  );
+  @override
+  late final GeneratedColumn<DateTime> noDisponibleDesde =
+      GeneratedColumn<DateTime>(
+        'no_disponible_desde',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -755,12 +744,11 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
     portadaPendiente,
     anadidoEn,
     ultimaLectura,
-    posicion,
-    progreso,
     ajustesPropios,
     estado,
     favorito,
     quitado,
+    noDisponibleDesde,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -879,18 +867,6 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
         ),
       );
     }
-    if (data.containsKey('posicion')) {
-      context.handle(
-        _posicionMeta,
-        posicion.isAcceptableOrUnknown(data['posicion']!, _posicionMeta),
-      );
-    }
-    if (data.containsKey('progreso')) {
-      context.handle(
-        _progresoMeta,
-        progreso.isAcceptableOrUnknown(data['progreso']!, _progresoMeta),
-      );
-    }
     if (data.containsKey('ajustes_propios')) {
       context.handle(
         _ajustesPropiosMeta,
@@ -910,6 +886,15 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
       context.handle(
         _quitadoMeta,
         quitado.isAcceptableOrUnknown(data['quitado']!, _quitadoMeta),
+      );
+    }
+    if (data.containsKey('no_disponible_desde')) {
+      context.handle(
+        _noDisponibleDesdeMeta,
+        noDisponibleDesde.isAcceptableOrUnknown(
+          data['no_disponible_desde']!,
+          _noDisponibleDesdeMeta,
+        ),
       );
     }
     return context;
@@ -979,14 +964,6 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}ultima_lectura'],
       ),
-      posicion: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}posicion'],
-      ),
-      progreso: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}progreso'],
-      )!,
       ajustesPropios: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}ajustes_propios'],
@@ -1005,6 +982,10 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
         DriftSqlType.bool,
         data['${effectivePrefix}quitado'],
       )!,
+      noDisponibleDesde: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}no_disponible_desde'],
+      ),
     );
   }
 
@@ -1049,14 +1030,11 @@ class Libro extends DataClass implements Insertable<Libro> {
   /// PDF cuya portada aún no se ha generado (se hace fuera del Isolate).
   final bool portadaPendiente;
   final DateTime anadidoEn;
+
+  /// Última vez que se abrió o cerró el lector. No se actualiza con cada
+  /// cambio de página (eso va en [ProgresoLectura]) para no recalcular la
+  /// biblioteca mientras se lee.
   final DateTime? ultimaLectura;
-
-  /// Última posición de lectura, como localizador del motor de su formato
-  /// (en PDF, el número de página). Null si nunca se ha abierto.
-  final String? posicion;
-
-  /// Avance de la lectura, de 0 a 1.
-  final double progreso;
 
   /// Ajustes de lectura propios de este libro, en JSON. Null: usa los
   /// globales.
@@ -1067,6 +1045,11 @@ class Libro extends DataClass implements Insertable<Libro> {
   /// El usuario lo quitó de la biblioteca sin borrar el archivo. La fila se
   /// conserva para que el siguiente escaneo no lo vuelva a añadir.
   final bool quitado;
+
+  /// Desde cuándo el escáner no encuentra el archivo en su ruta. Null si está
+  /// disponible. A diferencia de [quitado], no lo decide el usuario: la fila
+  /// (con su historial) se conserva y se reactiva si el archivo reaparece.
+  final DateTime? noDisponibleDesde;
   const Libro({
     required this.id,
     required this.ruta,
@@ -1082,12 +1065,11 @@ class Libro extends DataClass implements Insertable<Libro> {
     required this.portadaPendiente,
     required this.anadidoEn,
     this.ultimaLectura,
-    this.posicion,
-    required this.progreso,
     this.ajustesPropios,
     required this.estado,
     required this.favorito,
     required this.quitado,
+    this.noDisponibleDesde,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1118,10 +1100,6 @@ class Libro extends DataClass implements Insertable<Libro> {
     if (!nullToAbsent || ultimaLectura != null) {
       map['ultima_lectura'] = Variable<DateTime>(ultimaLectura);
     }
-    if (!nullToAbsent || posicion != null) {
-      map['posicion'] = Variable<String>(posicion);
-    }
-    map['progreso'] = Variable<double>(progreso);
     if (!nullToAbsent || ajustesPropios != null) {
       map['ajustes_propios'] = Variable<String>(ajustesPropios);
     }
@@ -1132,6 +1110,9 @@ class Libro extends DataClass implements Insertable<Libro> {
     }
     map['favorito'] = Variable<bool>(favorito);
     map['quitado'] = Variable<bool>(quitado);
+    if (!nullToAbsent || noDisponibleDesde != null) {
+      map['no_disponible_desde'] = Variable<DateTime>(noDisponibleDesde);
+    }
     return map;
   }
 
@@ -1159,16 +1140,15 @@ class Libro extends DataClass implements Insertable<Libro> {
       ultimaLectura: ultimaLectura == null && nullToAbsent
           ? const Value.absent()
           : Value(ultimaLectura),
-      posicion: posicion == null && nullToAbsent
-          ? const Value.absent()
-          : Value(posicion),
-      progreso: Value(progreso),
       ajustesPropios: ajustesPropios == null && nullToAbsent
           ? const Value.absent()
           : Value(ajustesPropios),
       estado: Value(estado),
       favorito: Value(favorito),
       quitado: Value(quitado),
+      noDisponibleDesde: noDisponibleDesde == null && nullToAbsent
+          ? const Value.absent()
+          : Value(noDisponibleDesde),
     );
   }
 
@@ -1194,14 +1174,15 @@ class Libro extends DataClass implements Insertable<Libro> {
       portadaPendiente: serializer.fromJson<bool>(json['portadaPendiente']),
       anadidoEn: serializer.fromJson<DateTime>(json['anadidoEn']),
       ultimaLectura: serializer.fromJson<DateTime?>(json['ultimaLectura']),
-      posicion: serializer.fromJson<String?>(json['posicion']),
-      progreso: serializer.fromJson<double>(json['progreso']),
       ajustesPropios: serializer.fromJson<String?>(json['ajustesPropios']),
       estado: $LibrosTable.$converterestado.fromJson(
         serializer.fromJson<String>(json['estado']),
       ),
       favorito: serializer.fromJson<bool>(json['favorito']),
       quitado: serializer.fromJson<bool>(json['quitado']),
+      noDisponibleDesde: serializer.fromJson<DateTime?>(
+        json['noDisponibleDesde'],
+      ),
     );
   }
   @override
@@ -1224,14 +1205,13 @@ class Libro extends DataClass implements Insertable<Libro> {
       'portadaPendiente': serializer.toJson<bool>(portadaPendiente),
       'anadidoEn': serializer.toJson<DateTime>(anadidoEn),
       'ultimaLectura': serializer.toJson<DateTime?>(ultimaLectura),
-      'posicion': serializer.toJson<String?>(posicion),
-      'progreso': serializer.toJson<double>(progreso),
       'ajustesPropios': serializer.toJson<String?>(ajustesPropios),
       'estado': serializer.toJson<String>(
         $LibrosTable.$converterestado.toJson(estado),
       ),
       'favorito': serializer.toJson<bool>(favorito),
       'quitado': serializer.toJson<bool>(quitado),
+      'noDisponibleDesde': serializer.toJson<DateTime?>(noDisponibleDesde),
     };
   }
 
@@ -1250,12 +1230,11 @@ class Libro extends DataClass implements Insertable<Libro> {
     bool? portadaPendiente,
     DateTime? anadidoEn,
     Value<DateTime?> ultimaLectura = const Value.absent(),
-    Value<String?> posicion = const Value.absent(),
-    double? progreso,
     Value<String?> ajustesPropios = const Value.absent(),
     EstadoLectura? estado,
     bool? favorito,
     bool? quitado,
+    Value<DateTime?> noDisponibleDesde = const Value.absent(),
   }) => Libro(
     id: id ?? this.id,
     ruta: ruta ?? this.ruta,
@@ -1273,14 +1252,15 @@ class Libro extends DataClass implements Insertable<Libro> {
     ultimaLectura: ultimaLectura.present
         ? ultimaLectura.value
         : this.ultimaLectura,
-    posicion: posicion.present ? posicion.value : this.posicion,
-    progreso: progreso ?? this.progreso,
     ajustesPropios: ajustesPropios.present
         ? ajustesPropios.value
         : this.ajustesPropios,
     estado: estado ?? this.estado,
     favorito: favorito ?? this.favorito,
     quitado: quitado ?? this.quitado,
+    noDisponibleDesde: noDisponibleDesde.present
+        ? noDisponibleDesde.value
+        : this.noDisponibleDesde,
   );
   Libro copyWithCompanion(LibrosCompanion data) {
     return Libro(
@@ -1310,14 +1290,15 @@ class Libro extends DataClass implements Insertable<Libro> {
       ultimaLectura: data.ultimaLectura.present
           ? data.ultimaLectura.value
           : this.ultimaLectura,
-      posicion: data.posicion.present ? data.posicion.value : this.posicion,
-      progreso: data.progreso.present ? data.progreso.value : this.progreso,
       ajustesPropios: data.ajustesPropios.present
           ? data.ajustesPropios.value
           : this.ajustesPropios,
       estado: data.estado.present ? data.estado.value : this.estado,
       favorito: data.favorito.present ? data.favorito.value : this.favorito,
       quitado: data.quitado.present ? data.quitado.value : this.quitado,
+      noDisponibleDesde: data.noDisponibleDesde.present
+          ? data.noDisponibleDesde.value
+          : this.noDisponibleDesde,
     );
   }
 
@@ -1338,12 +1319,11 @@ class Libro extends DataClass implements Insertable<Libro> {
           ..write('portadaPendiente: $portadaPendiente, ')
           ..write('anadidoEn: $anadidoEn, ')
           ..write('ultimaLectura: $ultimaLectura, ')
-          ..write('posicion: $posicion, ')
-          ..write('progreso: $progreso, ')
           ..write('ajustesPropios: $ajustesPropios, ')
           ..write('estado: $estado, ')
           ..write('favorito: $favorito, ')
-          ..write('quitado: $quitado')
+          ..write('quitado: $quitado, ')
+          ..write('noDisponibleDesde: $noDisponibleDesde')
           ..write(')'))
         .toString();
   }
@@ -1364,12 +1344,11 @@ class Libro extends DataClass implements Insertable<Libro> {
     portadaPendiente,
     anadidoEn,
     ultimaLectura,
-    posicion,
-    progreso,
     ajustesPropios,
     estado,
     favorito,
     quitado,
+    noDisponibleDesde,
   );
   @override
   bool operator ==(Object other) =>
@@ -1389,12 +1368,11 @@ class Libro extends DataClass implements Insertable<Libro> {
           other.portadaPendiente == this.portadaPendiente &&
           other.anadidoEn == this.anadidoEn &&
           other.ultimaLectura == this.ultimaLectura &&
-          other.posicion == this.posicion &&
-          other.progreso == this.progreso &&
           other.ajustesPropios == this.ajustesPropios &&
           other.estado == this.estado &&
           other.favorito == this.favorito &&
-          other.quitado == this.quitado);
+          other.quitado == this.quitado &&
+          other.noDisponibleDesde == this.noDisponibleDesde);
 }
 
 class LibrosCompanion extends UpdateCompanion<Libro> {
@@ -1412,12 +1390,11 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
   final Value<bool> portadaPendiente;
   final Value<DateTime> anadidoEn;
   final Value<DateTime?> ultimaLectura;
-  final Value<String?> posicion;
-  final Value<double> progreso;
   final Value<String?> ajustesPropios;
   final Value<EstadoLectura> estado;
   final Value<bool> favorito;
   final Value<bool> quitado;
+  final Value<DateTime?> noDisponibleDesde;
   const LibrosCompanion({
     this.id = const Value.absent(),
     this.ruta = const Value.absent(),
@@ -1433,12 +1410,11 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     this.portadaPendiente = const Value.absent(),
     this.anadidoEn = const Value.absent(),
     this.ultimaLectura = const Value.absent(),
-    this.posicion = const Value.absent(),
-    this.progreso = const Value.absent(),
     this.ajustesPropios = const Value.absent(),
     this.estado = const Value.absent(),
     this.favorito = const Value.absent(),
     this.quitado = const Value.absent(),
+    this.noDisponibleDesde = const Value.absent(),
   });
   LibrosCompanion.insert({
     this.id = const Value.absent(),
@@ -1455,12 +1431,11 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     this.portadaPendiente = const Value.absent(),
     this.anadidoEn = const Value.absent(),
     this.ultimaLectura = const Value.absent(),
-    this.posicion = const Value.absent(),
-    this.progreso = const Value.absent(),
     this.ajustesPropios = const Value.absent(),
     this.estado = const Value.absent(),
     this.favorito = const Value.absent(),
     this.quitado = const Value.absent(),
+    this.noDisponibleDesde = const Value.absent(),
   }) : ruta = Value(ruta),
        carpeta = Value(carpeta),
        nombreArchivo = Value(nombreArchivo),
@@ -1483,12 +1458,11 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     Expression<bool>? portadaPendiente,
     Expression<DateTime>? anadidoEn,
     Expression<DateTime>? ultimaLectura,
-    Expression<String>? posicion,
-    Expression<double>? progreso,
     Expression<String>? ajustesPropios,
     Expression<String>? estado,
     Expression<bool>? favorito,
     Expression<bool>? quitado,
+    Expression<DateTime>? noDisponibleDesde,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1505,12 +1479,11 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
       if (portadaPendiente != null) 'portada_pendiente': portadaPendiente,
       if (anadidoEn != null) 'anadido_en': anadidoEn,
       if (ultimaLectura != null) 'ultima_lectura': ultimaLectura,
-      if (posicion != null) 'posicion': posicion,
-      if (progreso != null) 'progreso': progreso,
       if (ajustesPropios != null) 'ajustes_propios': ajustesPropios,
       if (estado != null) 'estado': estado,
       if (favorito != null) 'favorito': favorito,
       if (quitado != null) 'quitado': quitado,
+      if (noDisponibleDesde != null) 'no_disponible_desde': noDisponibleDesde,
     });
   }
 
@@ -1529,12 +1502,11 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     Value<bool>? portadaPendiente,
     Value<DateTime>? anadidoEn,
     Value<DateTime?>? ultimaLectura,
-    Value<String?>? posicion,
-    Value<double>? progreso,
     Value<String?>? ajustesPropios,
     Value<EstadoLectura>? estado,
     Value<bool>? favorito,
     Value<bool>? quitado,
+    Value<DateTime?>? noDisponibleDesde,
   }) {
     return LibrosCompanion(
       id: id ?? this.id,
@@ -1551,12 +1523,11 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
       portadaPendiente: portadaPendiente ?? this.portadaPendiente,
       anadidoEn: anadidoEn ?? this.anadidoEn,
       ultimaLectura: ultimaLectura ?? this.ultimaLectura,
-      posicion: posicion ?? this.posicion,
-      progreso: progreso ?? this.progreso,
       ajustesPropios: ajustesPropios ?? this.ajustesPropios,
       estado: estado ?? this.estado,
       favorito: favorito ?? this.favorito,
       quitado: quitado ?? this.quitado,
+      noDisponibleDesde: noDisponibleDesde ?? this.noDisponibleDesde,
     );
   }
 
@@ -1607,12 +1578,6 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     if (ultimaLectura.present) {
       map['ultima_lectura'] = Variable<DateTime>(ultimaLectura.value);
     }
-    if (posicion.present) {
-      map['posicion'] = Variable<String>(posicion.value);
-    }
-    if (progreso.present) {
-      map['progreso'] = Variable<double>(progreso.value);
-    }
     if (ajustesPropios.present) {
       map['ajustes_propios'] = Variable<String>(ajustesPropios.value);
     }
@@ -1626,6 +1591,9 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     }
     if (quitado.present) {
       map['quitado'] = Variable<bool>(quitado.value);
+    }
+    if (noDisponibleDesde.present) {
+      map['no_disponible_desde'] = Variable<DateTime>(noDisponibleDesde.value);
     }
     return map;
   }
@@ -1647,12 +1615,11 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
           ..write('portadaPendiente: $portadaPendiente, ')
           ..write('anadidoEn: $anadidoEn, ')
           ..write('ultimaLectura: $ultimaLectura, ')
-          ..write('posicion: $posicion, ')
-          ..write('progreso: $progreso, ')
           ..write('ajustesPropios: $ajustesPropios, ')
           ..write('estado: $estado, ')
           ..write('favorito: $favorito, ')
-          ..write('quitado: $quitado')
+          ..write('quitado: $quitado, ')
+          ..write('noDisponibleDesde: $noDisponibleDesde')
           ..write(')'))
         .toString();
   }
@@ -2999,6 +2966,321 @@ class SesionesLecturaCompanion extends UpdateCompanion<SesionLectura> {
   }
 }
 
+class $ProgresoLecturaTable extends ProgresoLectura
+    with TableInfo<$ProgresoLecturaTable, Progreso> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProgresoLecturaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _libroIdMeta = const VerificationMeta(
+    'libroId',
+  );
+  @override
+  late final GeneratedColumn<int> libroId = GeneratedColumn<int>(
+    'libro_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES libros (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _posicionMeta = const VerificationMeta(
+    'posicion',
+  );
+  @override
+  late final GeneratedColumn<String> posicion = GeneratedColumn<String>(
+    'posicion',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _progresoMeta = const VerificationMeta(
+    'progreso',
+  );
+  @override
+  late final GeneratedColumn<double> progreso = GeneratedColumn<double>(
+    'progreso',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _actualizadoEnMeta = const VerificationMeta(
+    'actualizadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> actualizadoEn =
+      GeneratedColumn<DateTime>(
+        'actualizado_en',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        defaultValue: currentDateAndTime,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    libroId,
+    posicion,
+    progreso,
+    actualizadoEn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'progreso_lectura';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Progreso> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('libro_id')) {
+      context.handle(
+        _libroIdMeta,
+        libroId.isAcceptableOrUnknown(data['libro_id']!, _libroIdMeta),
+      );
+    }
+    if (data.containsKey('posicion')) {
+      context.handle(
+        _posicionMeta,
+        posicion.isAcceptableOrUnknown(data['posicion']!, _posicionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_posicionMeta);
+    }
+    if (data.containsKey('progreso')) {
+      context.handle(
+        _progresoMeta,
+        progreso.isAcceptableOrUnknown(data['progreso']!, _progresoMeta),
+      );
+    }
+    if (data.containsKey('actualizado_en')) {
+      context.handle(
+        _actualizadoEnMeta,
+        actualizadoEn.isAcceptableOrUnknown(
+          data['actualizado_en']!,
+          _actualizadoEnMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {libroId};
+  @override
+  Progreso map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Progreso(
+      libroId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}libro_id'],
+      )!,
+      posicion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}posicion'],
+      )!,
+      progreso: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}progreso'],
+      )!,
+      actualizadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}actualizado_en'],
+      )!,
+    );
+  }
+
+  @override
+  $ProgresoLecturaTable createAlias(String alias) {
+    return $ProgresoLecturaTable(attachedDatabase, alias);
+  }
+}
+
+class Progreso extends DataClass implements Insertable<Progreso> {
+  final int libroId;
+
+  /// Localizador del motor de su formato (en PDF, el número de página).
+  final String posicion;
+
+  /// Avance de la lectura, de 0 a 1.
+  final double progreso;
+  final DateTime actualizadoEn;
+  const Progreso({
+    required this.libroId,
+    required this.posicion,
+    required this.progreso,
+    required this.actualizadoEn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['libro_id'] = Variable<int>(libroId);
+    map['posicion'] = Variable<String>(posicion);
+    map['progreso'] = Variable<double>(progreso);
+    map['actualizado_en'] = Variable<DateTime>(actualizadoEn);
+    return map;
+  }
+
+  ProgresoLecturaCompanion toCompanion(bool nullToAbsent) {
+    return ProgresoLecturaCompanion(
+      libroId: Value(libroId),
+      posicion: Value(posicion),
+      progreso: Value(progreso),
+      actualizadoEn: Value(actualizadoEn),
+    );
+  }
+
+  factory Progreso.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Progreso(
+      libroId: serializer.fromJson<int>(json['libroId']),
+      posicion: serializer.fromJson<String>(json['posicion']),
+      progreso: serializer.fromJson<double>(json['progreso']),
+      actualizadoEn: serializer.fromJson<DateTime>(json['actualizadoEn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'libroId': serializer.toJson<int>(libroId),
+      'posicion': serializer.toJson<String>(posicion),
+      'progreso': serializer.toJson<double>(progreso),
+      'actualizadoEn': serializer.toJson<DateTime>(actualizadoEn),
+    };
+  }
+
+  Progreso copyWith({
+    int? libroId,
+    String? posicion,
+    double? progreso,
+    DateTime? actualizadoEn,
+  }) => Progreso(
+    libroId: libroId ?? this.libroId,
+    posicion: posicion ?? this.posicion,
+    progreso: progreso ?? this.progreso,
+    actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+  );
+  Progreso copyWithCompanion(ProgresoLecturaCompanion data) {
+    return Progreso(
+      libroId: data.libroId.present ? data.libroId.value : this.libroId,
+      posicion: data.posicion.present ? data.posicion.value : this.posicion,
+      progreso: data.progreso.present ? data.progreso.value : this.progreso,
+      actualizadoEn: data.actualizadoEn.present
+          ? data.actualizadoEn.value
+          : this.actualizadoEn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Progreso(')
+          ..write('libroId: $libroId, ')
+          ..write('posicion: $posicion, ')
+          ..write('progreso: $progreso, ')
+          ..write('actualizadoEn: $actualizadoEn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(libroId, posicion, progreso, actualizadoEn);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Progreso &&
+          other.libroId == this.libroId &&
+          other.posicion == this.posicion &&
+          other.progreso == this.progreso &&
+          other.actualizadoEn == this.actualizadoEn);
+}
+
+class ProgresoLecturaCompanion extends UpdateCompanion<Progreso> {
+  final Value<int> libroId;
+  final Value<String> posicion;
+  final Value<double> progreso;
+  final Value<DateTime> actualizadoEn;
+  const ProgresoLecturaCompanion({
+    this.libroId = const Value.absent(),
+    this.posicion = const Value.absent(),
+    this.progreso = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+  });
+  ProgresoLecturaCompanion.insert({
+    this.libroId = const Value.absent(),
+    required String posicion,
+    this.progreso = const Value.absent(),
+    this.actualizadoEn = const Value.absent(),
+  }) : posicion = Value(posicion);
+  static Insertable<Progreso> custom({
+    Expression<int>? libroId,
+    Expression<String>? posicion,
+    Expression<double>? progreso,
+    Expression<DateTime>? actualizadoEn,
+  }) {
+    return RawValuesInsertable({
+      if (libroId != null) 'libro_id': libroId,
+      if (posicion != null) 'posicion': posicion,
+      if (progreso != null) 'progreso': progreso,
+      if (actualizadoEn != null) 'actualizado_en': actualizadoEn,
+    });
+  }
+
+  ProgresoLecturaCompanion copyWith({
+    Value<int>? libroId,
+    Value<String>? posicion,
+    Value<double>? progreso,
+    Value<DateTime>? actualizadoEn,
+  }) {
+    return ProgresoLecturaCompanion(
+      libroId: libroId ?? this.libroId,
+      posicion: posicion ?? this.posicion,
+      progreso: progreso ?? this.progreso,
+      actualizadoEn: actualizadoEn ?? this.actualizadoEn,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (libroId.present) {
+      map['libro_id'] = Variable<int>(libroId.value);
+    }
+    if (posicion.present) {
+      map['posicion'] = Variable<String>(posicion.value);
+    }
+    if (progreso.present) {
+      map['progreso'] = Variable<double>(progreso.value);
+    }
+    if (actualizadoEn.present) {
+      map['actualizado_en'] = Variable<DateTime>(actualizadoEn.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProgresoLecturaCompanion(')
+          ..write('libroId: $libroId, ')
+          ..write('posicion: $posicion, ')
+          ..write('progreso: $progreso, ')
+          ..write('actualizadoEn: $actualizadoEn')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3012,6 +3294,29 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SesionesLecturaTable sesionesLectura = $SesionesLecturaTable(
     this,
   );
+  late final $ProgresoLecturaTable progresoLectura = $ProgresoLecturaTable(
+    this,
+  );
+  late final Index librosFormato = Index(
+    'libros_formato',
+    'CREATE INDEX libros_formato ON libros (formato)',
+  );
+  late final Index librosEstado = Index(
+    'libros_estado',
+    'CREATE INDEX libros_estado ON libros (estado)',
+  );
+  late final Index librosFavorito = Index(
+    'libros_favorito',
+    'CREATE INDEX libros_favorito ON libros (favorito)',
+  );
+  late final Index librosAnadidoEn = Index(
+    'libros_anadido_en',
+    'CREATE INDEX libros_anadido_en ON libros (anadido_en)',
+  );
+  late final Index librosUltimaLectura = Index(
+    'libros_ultima_lectura',
+    'CREATE INDEX libros_ultima_lectura ON libros (ultima_lectura)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3024,6 +3329,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     librosColecciones,
     anotaciones,
     sesionesLectura,
+    progresoLectura,
+    librosFormato,
+    librosEstado,
+    librosFavorito,
+    librosAnadidoEn,
+    librosUltimaLectura,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3054,6 +3365,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('sesiones_lectura', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'libros',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('progreso_lectura', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3396,12 +3714,11 @@ typedef $$LibrosTableCreateCompanionBuilder = LibrosCompanion Function({
   Value<bool> portadaPendiente,
   Value<DateTime> anadidoEn,
   Value<DateTime?> ultimaLectura,
-  Value<String?> posicion,
-  Value<double> progreso,
   Value<String?> ajustesPropios,
   Value<EstadoLectura> estado,
   Value<bool> favorito,
   Value<bool> quitado,
+  Value<DateTime?> noDisponibleDesde,
 });
 typedef $$LibrosTableUpdateCompanionBuilder = LibrosCompanion Function({
   Value<int> id,
@@ -3418,12 +3735,11 @@ typedef $$LibrosTableUpdateCompanionBuilder = LibrosCompanion Function({
   Value<bool> portadaPendiente,
   Value<DateTime> anadidoEn,
   Value<DateTime?> ultimaLectura,
-  Value<String?> posicion,
-  Value<double> progreso,
   Value<String?> ajustesPropios,
   Value<EstadoLectura> estado,
   Value<bool> favorito,
   Value<bool> quitado,
+  Value<DateTime?> noDisponibleDesde,
 });
 
 final class $$LibrosTableReferences
@@ -3483,6 +3799,26 @@ final class $$LibrosTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _sesionesLecturaRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ProgresoLecturaTable, List<Progreso>>
+  _progresoLecturaRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.progresoLectura,
+    aliasName: 'libros__id__progreso_lectura__libro_id',
+  );
+
+  $$ProgresoLecturaTableProcessedTableManager get progresoLecturaRefs {
+    final manager = $$ProgresoLecturaTableTableManager(
+      $_db,
+      $_db.progresoLectura,
+    ).filter((f) => f.libroId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _progresoLecturaRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -3570,16 +3906,6 @@ class $$LibrosTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get posicion => $composableBuilder(
-    column: $table.posicion,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get progreso => $composableBuilder(
-    column: $table.progreso,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<String> get ajustesPropios => $composableBuilder(
     column: $table.ajustesPropios,
     builder: (column) => ColumnFilters(column),
@@ -3598,6 +3924,11 @@ class $$LibrosTableFilterComposer
 
   ColumnFilters<bool> get quitado => $composableBuilder(
     column: $table.quitado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get noDisponibleDesde => $composableBuilder(
+    column: $table.noDisponibleDesde,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3667,6 +3998,31 @@ class $$LibrosTableFilterComposer
           }) => $$SesionesLecturaTableFilterComposer(
             $db: $db,
             $table: $db.sesionesLectura,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> progresoLecturaRefs(
+    Expression<bool> Function($$ProgresoLecturaTableFilterComposer f) f,
+  ) {
+    final $$ProgresoLecturaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.progresoLectura,
+      getReferencedColumn: (t) => t.libroId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProgresoLecturaTableFilterComposer(
+            $db: $db,
+            $table: $db.progresoLectura,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3756,16 +4112,6 @@ class $$LibrosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get posicion => $composableBuilder(
-    column: $table.posicion,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get progreso => $composableBuilder(
-    column: $table.progreso,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get ajustesPropios => $composableBuilder(
     column: $table.ajustesPropios,
     builder: (column) => ColumnOrderings(column),
@@ -3783,6 +4129,11 @@ class $$LibrosTableOrderingComposer
 
   ColumnOrderings<bool> get quitado => $composableBuilder(
     column: $table.quitado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get noDisponibleDesde => $composableBuilder(
+    column: $table.noDisponibleDesde,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -3850,12 +4201,6 @@ class $$LibrosTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<String> get posicion =>
-      $composableBuilder(column: $table.posicion, builder: (column) => column);
-
-  GeneratedColumn<double> get progreso =>
-      $composableBuilder(column: $table.progreso, builder: (column) => column);
-
   GeneratedColumn<String> get ajustesPropios => $composableBuilder(
     column: $table.ajustesPropios,
     builder: (column) => column,
@@ -3869,6 +4214,11 @@ class $$LibrosTableAnnotationComposer
 
   GeneratedColumn<bool> get quitado =>
       $composableBuilder(column: $table.quitado, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get noDisponibleDesde => $composableBuilder(
+    column: $table.noDisponibleDesde,
+    builder: (column) => column,
+  );
 
   Expression<T> librosColeccionesRefs<T extends Object>(
     Expression<T> Function($$LibrosColeccionesTableAnnotationComposer a) f,
@@ -3945,6 +4295,31 @@ class $$LibrosTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> progresoLecturaRefs<T extends Object>(
+    Expression<T> Function($$ProgresoLecturaTableAnnotationComposer a) f,
+  ) {
+    final $$ProgresoLecturaTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.progresoLectura,
+      getReferencedColumn: (t) => t.libroId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProgresoLecturaTableAnnotationComposer(
+            $db: $db,
+            $table: $db.progresoLectura,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$LibrosTableTableManager
@@ -3964,6 +4339,7 @@ class $$LibrosTableTableManager
             bool librosColeccionesRefs,
             bool anotacionesRefs,
             bool sesionesLecturaRefs,
+            bool progresoLecturaRefs,
           })
         > {
   $$LibrosTableTableManager(_$AppDatabase db, $LibrosTable table)
@@ -3993,12 +4369,11 @@ class $$LibrosTableTableManager
                 Value<bool> portadaPendiente = const Value.absent(),
                 Value<DateTime> anadidoEn = const Value.absent(),
                 Value<DateTime?> ultimaLectura = const Value.absent(),
-                Value<String?> posicion = const Value.absent(),
-                Value<double> progreso = const Value.absent(),
                 Value<String?> ajustesPropios = const Value.absent(),
                 Value<EstadoLectura> estado = const Value.absent(),
                 Value<bool> favorito = const Value.absent(),
                 Value<bool> quitado = const Value.absent(),
+                Value<DateTime?> noDisponibleDesde = const Value.absent(),
               }) => LibrosCompanion(
                 id: id,
                 ruta: ruta,
@@ -4014,12 +4389,11 @@ class $$LibrosTableTableManager
                 portadaPendiente: portadaPendiente,
                 anadidoEn: anadidoEn,
                 ultimaLectura: ultimaLectura,
-                posicion: posicion,
-                progreso: progreso,
                 ajustesPropios: ajustesPropios,
                 estado: estado,
                 favorito: favorito,
                 quitado: quitado,
+                noDisponibleDesde: noDisponibleDesde,
               ),
           createCompanionCallback:
               ({
@@ -4037,12 +4411,11 @@ class $$LibrosTableTableManager
                 Value<bool> portadaPendiente = const Value.absent(),
                 Value<DateTime> anadidoEn = const Value.absent(),
                 Value<DateTime?> ultimaLectura = const Value.absent(),
-                Value<String?> posicion = const Value.absent(),
-                Value<double> progreso = const Value.absent(),
                 Value<String?> ajustesPropios = const Value.absent(),
                 Value<EstadoLectura> estado = const Value.absent(),
                 Value<bool> favorito = const Value.absent(),
                 Value<bool> quitado = const Value.absent(),
+                Value<DateTime?> noDisponibleDesde = const Value.absent(),
               }) => LibrosCompanion.insert(
                 id: id,
                 ruta: ruta,
@@ -4058,12 +4431,11 @@ class $$LibrosTableTableManager
                 portadaPendiente: portadaPendiente,
                 anadidoEn: anadidoEn,
                 ultimaLectura: ultimaLectura,
-                posicion: posicion,
-                progreso: progreso,
                 ajustesPropios: ajustesPropios,
                 estado: estado,
                 favorito: favorito,
                 quitado: quitado,
+                noDisponibleDesde: noDisponibleDesde,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -4078,6 +4450,7 @@ class $$LibrosTableTableManager
                 librosColeccionesRefs = false,
                 anotacionesRefs = false,
                 sesionesLecturaRefs = false,
+                progresoLecturaRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4085,6 +4458,7 @@ class $$LibrosTableTableManager
                     if (librosColeccionesRefs) db.librosColecciones,
                     if (anotacionesRefs) db.anotaciones,
                     if (sesionesLecturaRefs) db.sesionesLectura,
+                    if (progresoLecturaRefs) db.progresoLectura,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -4149,6 +4523,26 @@ class $$LibrosTableTableManager
                           referencedColumn: 'libro_id',
                           typedResults: items,
                         ),
+                      if (progresoLecturaRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Libro,
+                          $LibrosTable,
+                          Progreso,
+                          $ProgresoLecturaTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LibrosTableReferences
+                              ._progresoLecturaRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LibrosTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).progresoLecturaRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'libro_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4173,6 +4567,7 @@ typedef $$LibrosTableProcessedTableManager =
         bool librosColeccionesRefs,
         bool anotacionesRefs,
         bool sesionesLecturaRefs,
+        bool progresoLecturaRefs,
       })
     >;
 typedef $$ColeccionesTableCreateCompanionBuilder =
@@ -5480,6 +5875,304 @@ typedef $$SesionesLecturaTableProcessedTableManager =
       SesionLectura,
       PrefetchHooks Function({bool libroId})
     >;
+typedef $$ProgresoLecturaTableCreateCompanionBuilder =
+    ProgresoLecturaCompanion Function({
+      Value<int> libroId,
+      required String posicion,
+      Value<double> progreso,
+      Value<DateTime> actualizadoEn,
+    });
+typedef $$ProgresoLecturaTableUpdateCompanionBuilder =
+    ProgresoLecturaCompanion Function({
+      Value<int> libroId,
+      Value<String> posicion,
+      Value<double> progreso,
+      Value<DateTime> actualizadoEn,
+    });
+
+final class $$ProgresoLecturaTableReferences
+    extends BaseReferences<_$AppDatabase, $ProgresoLecturaTable, Progreso> {
+  $$ProgresoLecturaTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LibrosTable _libroIdTable(_$AppDatabase db) =>
+      db.libros.createAlias('progreso_lectura__libro_id__libros__id');
+
+  $$LibrosTableProcessedTableManager get libroId {
+    final $_column = $_itemColumn<int>('libro_id')!;
+
+    final manager = $$LibrosTableTableManager(
+      $_db,
+      $_db.libros,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_libroIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProgresoLecturaTableFilterComposer
+    extends Composer<_$AppDatabase, $ProgresoLecturaTable> {
+  $$ProgresoLecturaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get posicion => $composableBuilder(
+    column: $table.posicion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get progreso => $composableBuilder(
+    column: $table.progreso,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LibrosTableFilterComposer get libroId {
+    final $$LibrosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.libroId,
+      referencedTable: $db.libros,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosTableFilterComposer(
+            $db: $db,
+            $table: $db.libros,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProgresoLecturaTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProgresoLecturaTable> {
+  $$ProgresoLecturaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get posicion => $composableBuilder(
+    column: $table.posicion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get progreso => $composableBuilder(
+    column: $table.progreso,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LibrosTableOrderingComposer get libroId {
+    final $$LibrosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.libroId,
+      referencedTable: $db.libros,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosTableOrderingComposer(
+            $db: $db,
+            $table: $db.libros,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProgresoLecturaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProgresoLecturaTable> {
+  $$ProgresoLecturaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get posicion =>
+      $composableBuilder(column: $table.posicion, builder: (column) => column);
+
+  GeneratedColumn<double> get progreso =>
+      $composableBuilder(column: $table.progreso, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get actualizadoEn => $composableBuilder(
+    column: $table.actualizadoEn,
+    builder: (column) => column,
+  );
+
+  $$LibrosTableAnnotationComposer get libroId {
+    final $$LibrosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.libroId,
+      referencedTable: $db.libros,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.libros,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProgresoLecturaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProgresoLecturaTable,
+          Progreso,
+          $$ProgresoLecturaTableFilterComposer,
+          $$ProgresoLecturaTableOrderingComposer,
+          $$ProgresoLecturaTableAnnotationComposer,
+          $$ProgresoLecturaTableCreateCompanionBuilder,
+          $$ProgresoLecturaTableUpdateCompanionBuilder,
+          (Progreso, $$ProgresoLecturaTableReferences),
+          Progreso,
+          PrefetchHooks Function({bool libroId})
+        > {
+  $$ProgresoLecturaTableTableManager(
+    _$AppDatabase db,
+    $ProgresoLecturaTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProgresoLecturaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProgresoLecturaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProgresoLecturaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> libroId = const Value.absent(),
+                Value<String> posicion = const Value.absent(),
+                Value<double> progreso = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+              }) => ProgresoLecturaCompanion(
+                libroId: libroId,
+                posicion: posicion,
+                progreso: progreso,
+                actualizadoEn: actualizadoEn,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> libroId = const Value.absent(),
+                required String posicion,
+                Value<double> progreso = const Value.absent(),
+                Value<DateTime> actualizadoEn = const Value.absent(),
+              }) => ProgresoLecturaCompanion.insert(
+                libroId: libroId,
+                posicion: posicion,
+                progreso: progreso,
+                actualizadoEn: actualizadoEn,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProgresoLecturaTable, Progreso>(table),
+                  $$ProgresoLecturaTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({libroId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (libroId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.libroId,
+                        referencedTable: $$ProgresoLecturaTableReferences
+                            ._libroIdTable(db),
+                        referencedColumn: $$ProgresoLecturaTableReferences
+                            ._libroIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProgresoLecturaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProgresoLecturaTable,
+      Progreso,
+      $$ProgresoLecturaTableFilterComposer,
+      $$ProgresoLecturaTableOrderingComposer,
+      $$ProgresoLecturaTableAnnotationComposer,
+      $$ProgresoLecturaTableCreateCompanionBuilder,
+      $$ProgresoLecturaTableUpdateCompanionBuilder,
+      (Progreso, $$ProgresoLecturaTableReferences),
+      Progreso,
+      PrefetchHooks Function({bool libroId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5498,4 +6191,6 @@ class $AppDatabaseManager {
       $$AnotacionesTableTableManager(_db, _db.anotaciones);
   $$SesionesLecturaTableTableManager get sesionesLectura =>
       $$SesionesLecturaTableTableManager(_db, _db.sesionesLectura);
+  $$ProgresoLecturaTableTableManager get progresoLectura =>
+      $$ProgresoLecturaTableTableManager(_db, _db.progresoLectura);
 }

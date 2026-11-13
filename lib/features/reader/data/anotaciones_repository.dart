@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/database_provider.dart';
 import '../../../core/utils/formato.dart';
 
 /// Marcadores, subrayados y notas de los libros.
@@ -114,22 +115,37 @@ class EstadisticasRepository {
 
   final AppDatabase _db;
 
-  Future<void> registrarSesion({
+  /// Guarda la sesión en curso: la crea si [id] es null y si no actualiza su
+  /// tiempo y avance. Devuelve el id de la sesión, para las siguientes
+  /// llamadas.
+  Future<int> guardarSesion({
+    int? id,
     required int libroId,
     required DateTime inicio,
     required int segundos,
     required int unidades,
-  }) {
-    return _db
-        .into(_db.sesionesLectura)
-        .insert(
-          SesionesLecturaCompanion.insert(
-            libroId: libroId,
-            inicio: inicio,
-            segundos: segundos,
-            unidades: unidades,
-          ),
-        );
+  }) async {
+    if (id == null) {
+      return _db
+          .into(_db.sesionesLectura)
+          .insert(
+            SesionesLecturaCompanion.insert(
+              libroId: libroId,
+              inicio: inicio,
+              segundos: segundos,
+              unidades: unidades,
+            ),
+          );
+    }
+    await (_db.update(
+      _db.sesionesLectura,
+    )..where((s) => s.id.equals(id))).write(
+      SesionesLecturaCompanion(
+        segundos: Value(segundos),
+        unidades: Value(unidades),
+      ),
+    );
+    return id;
   }
 
   /// [hoy] se puede fijar en las pruebas.

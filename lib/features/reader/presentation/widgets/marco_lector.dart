@@ -81,10 +81,19 @@ class _MarcoLectorState extends ConsumerState<MarcoLector>
   StreamSubscription<int>? _teclasVolumen;
 
   // Sesión de lectura, para las estadísticas.
+  static const _intervaloSesion = Duration(seconds: 60);
   final _inicio = DateTime.now();
   final _tiempoLeyendo = Stopwatch()..start();
   int? _indiceInicial;
   int _indiceMaximo = 0;
+  Timer? _temporizadorSesion;
+
+  /// Fila de `sesiones_lectura` de esta sesión, una vez creada.
+  int? _sesionId;
+
+  /// Los guardados van en cola: así el segundo no crea otra fila mientras el
+  /// primero aún la está insertando.
+  Future<void> _colaSesion = Future.value();
 
   ReaderEngine get _motor => widget.engine;
   AjustesLectura get _ajustes => widget.control.value.ajustes;
@@ -104,6 +113,11 @@ class _MarcoLectorState extends ConsumerState<MarcoLector>
     widget.control.addListener(_aplicarAjustes);
     _aplicarAjustes();
     _motor.currentPosition.addListener(_anotarAvance);
+    // La sesión se guarda cada minuto, por si Android cierra la app.
+    _temporizadorSesion = Timer.periodic(
+      _intervaloSesion,
+      (_) => _guardarSesion(),
+    );
 
     // Botones de volumen: Android solo los entrega a la app mientras el
     // lector está abierto y la opción de Ajustes está activada.
@@ -131,6 +145,8 @@ class _MarcoLectorState extends ConsumerState<MarcoLector>
       ..fijarBrillo(null)
       ..mantenerPantalla(false);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _temporizadorSesion?.cancel();
+    _tiempoLeyendo.stop();
     _guardarSesion();
 
     _campoBusqueda.dispose();
@@ -145,6 +161,12 @@ class _MarcoLectorState extends ConsumerState<MarcoLector>
       _tiempoLeyendo.start();
     } else {
       _tiempoLeyendo.stop();
+      // Al perder el primer plano se guarda: Android puede cerrar la app
+      // después sin que llegue a ejecutarse dispose().
+      if (state == AppLifecycleState.inactive ||
+          state == AppLifecycleState.paused) {
+        _guardarSesion();
+      }
     }
   }
 
@@ -155,18 +177,29 @@ class _MarcoLectorState extends ConsumerState<MarcoLector>
     if (indice > _indiceMaximo) _indiceMaximo = indice;
   }
 
+  /// Crea la fila de la sesión la primera vez y después la actualiza.
   void _guardarSesion() {
-    _tiempoLeyendo.stop();
     if (_tiempoLeyendo.elapsed < _sesionMinima) return;
     final inicial = _indiceInicial;
-    _estadisticas.registrarSesion(
-      libroId: widget.libro.id,
-      inicio: _inicio,
-      segundos: _tiempoLeyendo.elapsed.inSeconds,
-      unidades: inicial == null || _indiceMaximo < inicial
-          ? 0
-          : _indiceMaximo - inicial,
-    );
+    final segundos = _tiempoLeyendo.elapsed.inSeconds;
+    final unidades = inicial == null || _indiceMaximo < inicial
+        ? 0
+        : _indiceMaximo - inicial;
+    // Se copia ya: el guardado puede terminar después de dispose().
+    final libroId = widget.libro.id;
+    _colaSesion = _colaSesion.then((_) async {
+      try {
+        _sesionId = await _estadisticas.guardarSesion(
+          id: _sesionId,
+          libroId: libroId,
+          inicio: _inicio,
+          segundos: segundos,
+          unidades: unidades,
+        );
+      } catch (_) {
+        // Sin estadística de esta vez; se reintenta en el siguiente guardado.
+      }
+    });
   }
 
   /// Lectura a pantalla completa: sin las barras del lector tampoco se ven

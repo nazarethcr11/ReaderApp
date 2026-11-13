@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/library/presentation/biblioteca_screen.dart';
 import '../../features/library/presentation/coleccion_screen.dart';
 import '../../features/library/presentation/colecciones_screen.dart';
+import '../../features/library/presentation/no_disponibles_screen.dart';
 import '../../features/library/presentation/recientes_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/permiso_denegado_screen.dart';
@@ -126,6 +127,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'estadisticas',
                     builder: (context, state) => const EstadisticasScreen(),
+                  ),
+                  GoRoute(
+                    path: 'no-disponibles',
+                    builder: (context, state) => const NoDisponiblesScreen(),
                   ),
                 ],
               ),

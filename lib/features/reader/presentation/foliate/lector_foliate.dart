@@ -27,9 +27,13 @@ class LectorFoliate extends ConsumerStatefulWidget {
     required this.modoInicial,
     required this.ajustesIniciales,
     required this.directorioFuentes,
+    this.posicionInicial,
   });
 
   final Libro libro;
+
+  /// CFI donde se quedó la lectura; null si nunca se ha abierto.
+  final String? posicionInicial;
   final ModoTexto modoInicial;
   final EstadoAjustes ajustesIniciales;
 
@@ -79,7 +83,7 @@ class _LectorFoliateState extends ConsumerState<LectorFoliate> {
           ..alTocarCentro = (() =>
               _barrasVisibles.value = !_barrasVisibles.value)
           ..alTocarSubrayado = _alTocarSubrayado
-          ..open(widget.libro.ruta, posicionInicial: widget.libro.posicion);
+          ..open(widget.libro.ruta, posicionInicial: widget.posicionInicial);
     _guardado = GuardadoPosicion(
       repositorio: biblioteca,
       libroId: widget.libro.id,

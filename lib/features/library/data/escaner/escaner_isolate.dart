@@ -51,17 +51,24 @@ class _Escaner {
     }
     _enviarLote();
 
-    // Un libro registrado que ya no aparece se elimina, pero solo si su raíz
-    // se pudo leer: una tarjeta SD extraída no debe vaciar la biblioteca.
+    // Un libro registrado que ya no aparece pasa a "no disponible", pero solo
+    // si su raíz se pudo leer: una tarjeta SD extraída no debe vaciar la
+    // biblioteca. Los ya marcados conservan la fecha de la primera vez.
     final desaparecidas = [
       for (final ruta in peticion.conocidos.keys)
         if (!_vistos.contains(ruta) &&
+            !peticion.noDisponibles.contains(ruta) &&
             _raicesLeidas.any((raiz) => ruta.startsWith('$raiz$_sep')))
           ruta,
+    ];
+    final reaparecidas = [
+      for (final ruta in peticion.noDisponibles)
+        if (_vistos.contains(ruta)) ruta,
     ];
     peticion.puerto.send(
       FinEscaneo(
         rutasDesaparecidas: desaparecidas,
+        rutasReaparecidas: reaparecidas,
         archivosRevisados: _revisados,
         librosEncontrados: _libros,
         nuevosOModificados: _nuevos,

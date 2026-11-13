@@ -22,9 +22,13 @@ class LectorPdf extends ConsumerStatefulWidget {
     required this.modoInicial,
     required this.recortarInicial,
     required this.ajustesIniciales,
+    this.posicionInicial,
   });
 
   final Libro libro;
+
+  /// Página donde se quedó la lectura; null si nunca se ha abierto.
+  final String? posicionInicial;
   final ModoPdf modoInicial;
   final bool recortarInicial;
   final EstadoAjustes ajustesIniciales;
@@ -63,7 +67,7 @@ class _LectorPdfState extends ConsumerState<LectorPdf> {
           )
           ..alTocarCentro = (() =>
               _barrasVisibles.value = !_barrasVisibles.value)
-          ..open(widget.libro.ruta, posicionInicial: widget.libro.posicion);
+          ..open(widget.libro.ruta, posicionInicial: widget.posicionInicial);
     _guardado = GuardadoPosicion(
       repositorio: biblioteca,
       libroId: widget.libro.id,

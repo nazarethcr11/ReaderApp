@@ -73,7 +73,8 @@ class Escaneo extends Notifier<EstadoEscaneo> {
           puerto: puerto.sendPort,
           raices: almacenamiento.raices,
           config: config,
-          conocidos: conocidos,
+          conocidos: conocidos.huellas,
+          noDisponibles: conocidos.noDisponibles,
           directorioPortadas: directorioPortadas,
         ),
         onExit: puerto.sendPort,
@@ -95,8 +96,8 @@ class Escaneo extends Notifier<EstadoEscaneo> {
           case LoteEscaneado():
             await repositorio.guardarEscaneados(mensaje.archivos);
           case FinEscaneo():
+            // Se aplica más abajo, solo si no ha habido ningún error.
             fin = mensaje;
-            await repositorio.eliminarRutas(mensaje.rutasDesaparecidas);
           case ErrorEscaneo():
             error = mensaje.mensaje;
           case List<Object?>():
@@ -115,13 +116,18 @@ class Escaneo extends Notifier<EstadoEscaneo> {
         return;
       }
 
+      // Un escaneo fallido o interrumpido no marca nada como no disponible.
+      await repositorio.aplicarDisponibilidad(
+        desaparecidos: fin.rutasDesaparecidas,
+        reaparecidos: fin.rutasReaparecidas,
+      );
       await _generarPortadasPdf(repositorio, directorioPortadas);
       await _limpiarPortadas(repositorio, directorioPortadas);
       state = EstadoEscaneo(
         resumen:
             'Escaneo completado: ${fin.librosEncontrados} libros, '
             '${fin.nuevosOModificados} nuevos o modificados, '
-            '${fin.rutasDesaparecidas.length} eliminados.',
+            '${fin.rutasDesaparecidas.length} no disponibles.',
       );
     } catch (e) {
       state = EstadoEscaneo(error: 'El escaneo no terminó: $e');

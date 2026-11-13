@@ -36,6 +36,7 @@ class AjustesScreen extends ConsumerWidget {
     final config = ref.watch(configEscaneoProvider).value;
     final escaneo = ref.watch(escaneoProvider);
     final quitados = ref.watch(numQuitadosProvider).value ?? 0;
+    final noDisponibles = ref.watch(noDisponiblesProvider).value?.length ?? 0;
     final teclasVolumen = ref.watch(teclasVolumenProvider).value ?? true;
     void cambiarConfig(ConfigEscaneo nueva) =>
         ref.read(configEscaneoProvider.notifier).cambiar(nueva);
@@ -152,6 +153,17 @@ class AjustesScreen extends ConsumerWidget {
               ),
               onTap: () =>
                   ref.read(bibliotecaRepositoryProvider).restaurarQuitados(),
+            ),
+          if (noDisponibles > 0)
+            ListTile(
+              leading: const Icon(Icons.link_off),
+              title: const Text('Libros no disponibles'),
+              subtitle: Text(
+                noDisponibles == 1
+                    ? '1 libro cuyo archivo ya no se encuentra'
+                    : '$noDisponibles libros cuyo archivo ya no se encuentra',
+              ),
+              onTap: () => context.push(Rutas.noDisponibles),
             ),
           const _TituloSeccion('Lectura'),
           SwitchListTile(

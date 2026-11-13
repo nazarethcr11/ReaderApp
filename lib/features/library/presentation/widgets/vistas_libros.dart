@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/router/rutas.dart';
 import '../../../../core/utils/formato.dart';
+import '../../data/biblioteca_repository.dart';
 import '../filtro_biblioteca.dart';
 import 'acciones_libro.dart';
 import 'portada_libro.dart';
@@ -158,7 +159,7 @@ class _Insignia extends StatelessWidget {
   }
 }
 
-class _FilaLibro extends StatelessWidget {
+class _FilaLibro extends ConsumerWidget {
   const _FilaLibro({
     required this.libro,
     required this.duplicado,
@@ -172,13 +173,17 @@ class _FilaLibro extends StatelessWidget {
   final VoidCallback alMantener;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final gris = tema.colorScheme.onSurfaceVariant;
+    // Solo esta fila se redibuja cuando cambia el avance de su libro.
+    final progreso = ref.watch(
+      progresosProvider.select((p) => p.value?[libro.id] ?? 0),
+    );
     final detalle = [
       libro.formato.etiqueta,
       formatearTamano(libro.tamano),
-      if (libro.progreso > 0) '${(libro.progreso * 100).round()} % leído',
+      if (progreso > 0) '${(progreso * 100).round()} % leído',
       if (duplicado) 'Duplicado',
     ].join(' · ');
 

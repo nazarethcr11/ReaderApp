@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_database.dart';
+import 'database_provider.dart';
 
 /// Claves usadas en la tabla de preferencias.
 abstract final class ClavesPreferencias {

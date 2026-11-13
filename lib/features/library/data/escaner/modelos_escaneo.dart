@@ -51,6 +51,7 @@ class PeticionEscaneo {
     required this.raices,
     required this.config,
     required this.conocidos,
+    this.noDisponibles = const {},
     required this.directorioPortadas,
   });
 
@@ -62,6 +63,9 @@ class PeticionEscaneo {
 
   /// Archivos ya guardados, por ruta. Si la huella coincide no se reprocesan.
   final Map<String, HuellaArchivo> conocidos;
+
+  /// Rutas de [conocidos] marcadas como no disponibles en un escaneo anterior.
+  final Set<String> noDisponibles;
 
   final String directorioPortadas;
 }
@@ -121,13 +125,18 @@ class LoteEscaneado extends MensajeEscaneo {
 class FinEscaneo extends MensajeEscaneo {
   const FinEscaneo({
     required this.rutasDesaparecidas,
+    this.rutasReaparecidas = const [],
     required this.archivosRevisados,
     required this.librosEncontrados,
     required this.nuevosOModificados,
   });
 
-  /// Libros registrados que ya no existen o han quedado excluidos.
+  /// Libros registrados que ya no existen o han quedado excluidos, y que
+  /// hasta ahora estaban disponibles. Se marcan como no disponibles.
   final List<String> rutasDesaparecidas;
+
+  /// Libros marcados como no disponibles que vuelven a estar en su ruta.
+  final List<String> rutasReaparecidas;
 
   final int archivosRevisados;
   final int librosEncontrados;

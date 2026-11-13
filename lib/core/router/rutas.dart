@@ -11,6 +11,9 @@ abstract final class Rutas {
   /// Estadísticas de lectura (subruta de [ajustes]).
   static const estadisticas = '$ajustes/estadisticas';
 
+  /// Libros cuyo archivo ya no se encuentra (subruta de [ajustes]).
+  static const noDisponibles = '$ajustes/no-disponibles';
+
   /// Lector de un libro de la biblioteca.
   static const lectorPatron = '/reader/:id';
   static String lector(int libroId) => '/reader/$libroId';

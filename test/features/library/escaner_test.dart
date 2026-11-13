@@ -22,6 +22,7 @@ void main() {
   Future<(List<ArchivoEscaneado>, FinEscaneo)> escanear({
     ConfigEscaneo config = const ConfigEscaneo(),
     Map<String, HuellaArchivo> conocidos = const {},
+    Set<String> noDisponibles = const {},
   }) async {
     final puerto = ReceivePort();
     ejecutarEscaneo(
@@ -30,6 +31,7 @@ void main() {
         raices: [raiz.path],
         config: config,
         conocidos: conocidos,
+        noDisponibles: noDisponibles,
         directorioPortadas: '${raiz.path}/.portadas',
       ),
     );
@@ -137,4 +139,32 @@ void main() {
       expect(fin2.rutasDesaparecidas, [borrado.ruta]);
     },
   );
+
+  test('un no disponible no se vuelve a marcar y se reactiva al '
+      'reaparecer', () async {
+    final (primero, _) = await escanear();
+    final conocidos = {
+      for (final a in primero) a.ruta: (a.tamano, a.modificadoMs),
+    };
+    final notas = primero.firstWhere((a) => a.nombreArchivo == 'notas.txt');
+    final contenido = File(notas.ruta).readAsBytesSync();
+    File(notas.ruta).deleteSync();
+
+    // Sigue sin estar: ya marcado, no se repite (conserva su fecha).
+    final (_, ausente) = await escanear(
+      conocidos: conocidos,
+      noDisponibles: {notas.ruta},
+    );
+    expect(ausente.rutasDesaparecidas, isEmpty);
+    expect(ausente.rutasReaparecidas, isEmpty);
+
+    // Vuelve a la misma ruta: se reactiva.
+    File(notas.ruta).writeAsBytesSync(contenido);
+    final (_, vuelto) = await escanear(
+      conocidos: conocidos,
+      noDisponibles: {notas.ruta},
+    );
+    expect(vuelto.rutasReaparecidas, [notas.ruta]);
+    expect(vuelto.rutasDesaparecidas, isEmpty);
+  });
 }

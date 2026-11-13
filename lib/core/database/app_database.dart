@@ -1,8 +1,10 @@
+// Este archivo no debe importar nada de Flutter (ni Riverpod ni
+// drift_flutter): `drift_dev make-migrations` lo ejecuta en Dart puro para
+// exportar el esquema. La apertura del archivo está en database_provider.dart.
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../formats/formato_libro.dart';
+import 'app_database.steps.dart';
 
 part 'app_database.g.dart';
 
@@ -42,6 +44,11 @@ enum EstadoLectura {
 
 /// Libros encontrados por el escáner.
 @DataClassName('Libro')
+@TableIndex(name: 'libros_formato', columns: {#formato})
+@TableIndex(name: 'libros_estado', columns: {#estado})
+@TableIndex(name: 'libros_favorito', columns: {#favorito})
+@TableIndex(name: 'libros_anadido_en', columns: {#anadidoEn})
+@TableIndex(name: 'libros_ultima_lectura', columns: {#ultimaLectura})
 class Libros extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -79,14 +86,10 @@ class Libros extends Table {
 
   DateTimeColumn get anadidoEn => dateTime().withDefault(currentDateAndTime)();
 
+  /// Última vez que se abrió o cerró el lector. No se actualiza con cada
+  /// cambio de página (eso va en [ProgresoLectura]) para no recalcular la
+  /// biblioteca mientras se lee.
   DateTimeColumn get ultimaLectura => dateTime().nullable()();
-
-  /// Última posición de lectura, como localizador del motor de su formato
-  /// (en PDF, el número de página). Null si nunca se ha abierto.
-  TextColumn get posicion => text().nullable()();
-
-  /// Avance de la lectura, de 0 a 1.
-  RealColumn get progreso => real().withDefault(const Constant(0))();
 
   /// Ajustes de lectura propios de este libro, en JSON. Null: usa los
   /// globales.
@@ -101,6 +104,35 @@ class Libros extends Table {
   /// El usuario lo quitó de la biblioteca sin borrar el archivo. La fila se
   /// conserva para que el siguiente escaneo no lo vuelva a añadir.
   BoolColumn get quitado => boolean().withDefault(const Constant(false))();
+
+  /// Desde cuándo el escáner no encuentra el archivo en su ruta. Null si está
+  /// disponible. A diferencia de [quitado], no lo decide el usuario: la fila
+  /// (con su historial) se conserva y se reactiva si el archivo reaparece.
+  DateTimeColumn get noDisponibleDesde => dateTime().nullable()();
+}
+
+/// Dónde se quedó la lectura de cada libro. Está fuera de [Libros] porque se
+/// escribe cada pocos segundos mientras se lee, y así no se vuelve a calcular
+/// la biblioteca con cada página.
+@DataClassName('Progreso')
+class ProgresoLectura extends Table {
+  @override
+  String get tableName => 'progreso_lectura';
+
+  IntColumn get libroId =>
+      integer().references(Libros, #id, onDelete: KeyAction.cascade)();
+
+  /// Localizador del motor de su formato (en PDF, el número de página).
+  TextColumn get posicion => text()();
+
+  /// Avance de la lectura, de 0 a 1.
+  RealColumn get progreso => real().withDefault(const Constant(0))();
+
+  DateTimeColumn get actualizadoEn =>
+      dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {libroId};
 }
 
 @DataClassName('Coleccion')
@@ -181,52 +213,100 @@ class SesionesLectura extends Table {
     LibrosColecciones,
     Anotaciones,
     SesionesLectura,
+    ProgresoLectura,
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  /// [ejecutor] permite usar una base de datos en memoria en las pruebas.
-  AppDatabase([QueryExecutor? ejecutor])
-    : super(ejecutor ?? driftDatabase(name: 'milector'));
+  /// En la app el ejecutor lo da `abrirBaseDatos()`; en las pruebas, una
+  /// base de datos en memoria.
+  AppDatabase(super.ejecutor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, desde, hasta) async {
+      // Las claves foráneas siguen desactivadas aquí (se activan en
+      // beforeOpen): reconstruir `libros` no borra en cascada su historial.
       if (desde < 2) {
-        // Fase 2: biblioteca y colecciones. La tabla de libros se crea ya
-        // con todas sus columnas actuales.
-        await m.createTable(libros);
-        await m.createTable(colecciones);
-        await m.createTable(librosColecciones);
-      } else {
-        if (desde < 3) {
-          // Fase 3: posición de lectura.
-          await m.addColumn(libros, libros.posicion);
-          await m.addColumn(libros, libros.progreso);
+        // Antes de la Fase 2 solo existían carpetas y preferencias: se crea
+        // todo lo demás directamente en su forma actual.
+        const existentes = {'carpetas', 'preferencias'};
+        for (final entidad in allSchemaEntities) {
+          if (!existentes.contains(entidad.entityName)) {
+            await m.create(entidad);
+          }
         }
-        if (desde < 4) {
-          // Fase 7: ajustes de lectura propios de un libro.
-          await m.addColumn(libros, libros.ajustesPropios);
-        }
+        return;
       }
       if (desde < 4) {
-        // Fase 7: marcadores, subrayados y estadísticas.
-        await m.createTable(anotaciones);
-        await m.createTable(sesionesLectura);
+        await _hastaV4(desde);
+        desde = 4;
       }
+      await stepByStep(from4To5: _de4a5)(m, desde, hasta);
     },
     beforeOpen: (detalles) async {
       // Necesario para que funcione el borrado en cascada.
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
-}
 
-final appDatabaseProvider = Provider<AppDatabase>((ref) {
-  final db = AppDatabase();
-  ref.onDispose(db.close);
-  return db;
-});
+  /// Pasos antiguos (Fases 3 y 7) desde la v2 o v3. Se escriben en SQL porque
+  /// las clases de las tablas ya tienen la forma de la última versión.
+  Future<void> _hastaV4(int desde) async {
+    if (desde < 3) {
+      await customStatement('ALTER TABLE libros ADD COLUMN posicion TEXT NULL');
+      await customStatement(
+        'ALTER TABLE libros ADD COLUMN progreso REAL NOT NULL DEFAULT 0.0',
+      );
+    }
+    await customStatement(
+      'ALTER TABLE libros ADD COLUMN ajustes_propios TEXT NULL',
+    );
+    // Anotaciones y sesiones no han cambiado desde la v4.
+    await customStatement(
+      'CREATE TABLE IF NOT EXISTS anotaciones ('
+      'id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+      'libro_id INTEGER NOT NULL REFERENCES libros (id) ON DELETE CASCADE, '
+      'tipo TEXT NOT NULL, localizador TEXT NOT NULL, texto TEXT NULL, '
+      'nota TEXT NULL, color INTEGER NULL, '
+      "creada_en INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)))",
+    );
+    await customStatement(
+      'CREATE TABLE IF NOT EXISTS sesiones_lectura ('
+      'id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+      'libro_id INTEGER NOT NULL REFERENCES libros (id) ON DELETE CASCADE, '
+      'inicio INTEGER NOT NULL, segundos INTEGER NOT NULL, '
+      'unidades INTEGER NOT NULL)',
+    );
+  }
+
+  /// v5: progreso en su propia tabla, libros no disponibles e índices.
+  Future<void> _de4a5(Migrator m, Schema5 esquema) async {
+    await m.createTable(esquema.progresoLectura);
+    await customStatement(
+      'INSERT INTO progreso_lectura '
+      '(libro_id, posicion, progreso, actualizado_en) '
+      'SELECT id, posicion, progreso, COALESCE(ultima_lectura, anadido_en) '
+      'FROM libros WHERE posicion IS NOT NULL',
+    );
+    // Reconstruye `libros` sin posicion ni progreso y con la columna nueva.
+    await m.alterTable(
+      TableMigration(
+        esquema.libros,
+        newColumns: [esquema.libros.noDisponibleDesde],
+      ),
+    );
+    for (final indice in [
+      esquema.librosFormato,
+      esquema.librosEstado,
+      esquema.librosFavorito,
+      esquema.librosAnadidoEn,
+      esquema.librosUltimaLectura,
+    ]) {
+      await m.createIndex(indice);
+    }
+  }
+}

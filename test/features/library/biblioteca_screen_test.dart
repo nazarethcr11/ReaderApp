@@ -66,7 +66,6 @@ Libro libro(
     autor: autor,
     portadaPendiente: false,
     anadidoEn: DateTime(2026, 1, id),
-    progreso: 0,
     estado: EstadoLectura.porLeer,
     favorito: favorito,
     quitado: false,
@@ -78,6 +77,8 @@ Future<void> abrirBiblioteca(WidgetTester tester, List<Libro> libros) async {
     ProviderScope(
       overrides: [
         librosProvider.overrideWith((ref) => Stream.value(libros)),
+        // El avance viene de progreso_lectura, aparte de los libros.
+        progresosProvider.overrideWith((ref) => Stream.value({3: 0.4})),
         accesoProvider.overrideWith(_AccesoConcedido.new),
         escaneoProvider.overrideWith(_EscaneoInactivo.new),
         preferenciasRepositoryProvider.overrideWithValue(_PreferenciasFalsas()),
@@ -152,7 +153,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.view_list));
     await tester.pumpAndSettle();
     expect(find.byType(GridView), findsNothing);
-    // La lista muestra además el formato y el tamaño de cada libro.
+    // La lista muestra además el formato, el tamaño y el avance de cada libro.
     expect(find.textContaining('PDF · '), findsOneWidget);
+    expect(find.textContaining('40 % leído'), findsOneWidget);
   });
 }

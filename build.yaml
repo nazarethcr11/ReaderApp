@@ -1,0 +1,11 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Base de datos para `dart run drift_dev make-migrations`: exporta
+          # cada versión del esquema y genera los tests de migración.
+          databases:
+            milector: lib/core/database/app_database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/drift/
