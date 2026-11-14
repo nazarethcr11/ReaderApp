@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/storage/acceso_almacenamiento.dart';
 import '../../../core/widgets/estado_vacio.dart';
+import '../data/biblioteca_repository.dart';
 import '../data/servicio_escaneo.dart';
+import '../domain/consulta_biblioteca.dart';
 import 'filtro_biblioteca.dart';
+import 'widgets/hoja_filtros.dart';
 import 'widgets/vistas_libros.dart';
 
-/// Pestaña Biblioteca: libros encontrados por el escáner, con secciones,
-/// filtros por formato, búsqueda y ordenación.
+/// Pestaña Biblioteca: todos los libros disponibles, con búsqueda, filtros
+/// (tipo y fechas, en una hoja aparte), orden y vista.
 class BibliotecaScreen extends ConsumerStatefulWidget {
   const BibliotecaScreen({super.key});
 
@@ -46,10 +49,8 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   @override
   Widget build(BuildContext context) {
     final filtro = ref.watch(filtroBibliotecaProvider);
-    final contenido = ref.watch(contenidoBibliotecaProvider).value;
     final escaneo = ref.watch(escaneoProvider);
-    final hayPermiso =
-        ref.watch(accesoProvider).value?.permisoConcedido ?? false;
+    final activos = filtro.filtrosActivos;
 
     // Al terminar un escaneo se muestra su resumen o su error.
     ref.listen(escaneoProvider, (antes, ahora) {
@@ -70,15 +71,11 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
       },
     );
 
-    final formatos = contenido?.formatosDisponibles ?? const [];
-    final enGrupo = filtro.grupo != null;
-
     return PopScope(
-      // "Atrás" cierra primero el grupo abierto o la búsqueda.
-      canPop: !_buscando && !enGrupo,
+      // "Atrás" cierra primero la búsqueda.
+      canPop: !_buscando,
       onPopInvokedWithResult: (salio, _) {
-        if (salio) return;
-        enGrupo ? _filtro.cerrarGrupo() : _cerrarBusqueda();
+        if (!salio) _cerrarBusqueda();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -101,6 +98,19 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
               onPressed: () => _buscando
                   ? _cerrarBusqueda()
                   : setState(() => _buscando = true),
+            ),
+            IconButton(
+              icon: Badge(
+                isLabelVisible: activos > 0,
+                label: Text('$activos'),
+                child: const Icon(Icons.tune),
+              ),
+              tooltip: switch (activos) {
+                0 => 'Filtros',
+                1 => 'Filtros (1 activo)',
+                _ => 'Filtros ($activos activos)',
+              },
+              onPressed: () => mostrarHojaFiltros(context),
             ),
             IconButton(
               icon: Icon(
@@ -128,48 +138,25 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
         body: Column(
           children: [
             if (escaneo.enCurso) _BarraEscaneo(mensaje: escaneo.mensaje),
-            _FilaChips(
-              children: [
-                for (final seccion in SeccionBiblioteca.values)
-                  ChoiceChip(
-                    label: Text(seccion.etiqueta),
-                    selected: filtro.seccion == seccion,
-                    onSelected: (_) => _filtro.elegirSeccion(seccion),
-                  ),
-              ],
-            ),
-            if (formatos.length > 1)
-              _FilaChips(
-                children: [
-                  for (final formato in formatos)
-                    FilterChip(
-                      label: Text(formato.etiqueta),
-                      selected: filtro.formatos.contains(formato),
-                      onSelected: (_) => _filtro.alternarFormato(formato),
+            if (activos > 0)
+              _FiltrosActivos(
+                elementos: [
+                  if (filtro.formatos.isNotEmpty)
+                    (
+                      texto: describirFormatos(filtro.formatos),
+                      quitar: _filtro.quitarFormatos,
+                    ),
+                  if (filtro.fechas case final fechas?)
+                    (
+                      texto: describirFechas(fechas),
+                      quitar: _filtro.quitarFechas,
                     ),
                 ],
-              ),
-            if (enGrupo)
-              ListTile(
-                leading: IconButton(
-                  icon: const Icon(Icons.arrow_back),
-                  tooltip: 'Volver a la lista',
-                  onPressed: _filtro.cerrarGrupo,
-                ),
-                title: Text(
-                  filtro.seccion == SeccionBiblioteca.porCarpeta
-                      ? filtro.grupo!.substring(
-                          filtro.grupo!.lastIndexOf('/') + 1,
-                        )
-                      : filtro.grupo!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
               ),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () => ref.read(escaneoProvider.notifier).escanear(),
-                child: _cuerpo(filtro, contenido, escaneo, hayPermiso),
+                child: _cuerpo(filtro, escaneo),
               ),
             ),
           ],
@@ -178,17 +165,19 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
     );
   }
 
-  Widget _cuerpo(
-    FiltroBiblioteca filtro,
-    ContenidoBiblioteca? contenido,
-    EstadoEscaneo escaneo,
-    bool hayPermiso,
-  ) {
-    if (contenido == null) {
+  Widget _cuerpo(FiltroBiblioteca filtro, EstadoEscaneo escaneo) {
+    final conteo = ref.watch(conteoFormatosProvider).value;
+    final libros = ref.watch(librosBibliotecaProvider).value;
+    final duplicados = ref.watch(duplicadosProvider).value ?? const {};
+    final hayPermiso =
+        ref.watch(accesoProvider).value?.permisoConcedido ?? false;
+
+    if (conteo == null || libros == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (contenido.totalBiblioteca == 0) {
+    final totalBiblioteca = conteo.values.fold(0, (suma, n) => suma + n);
+    if (totalBiblioteca == 0) {
       if (!hayPermiso) {
         return _VacioDesplazable(
           child: EstadoVacio(
@@ -220,40 +209,25 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
       );
     }
 
-    final grupos = contenido.grupos;
-    if (grupos != null) {
-      if (grupos.isEmpty) return const _SinResultados();
-      final porCarpeta = filtro.seccion == SeccionBiblioteca.porCarpeta;
-      return ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: grupos.length,
-        itemBuilder: (context, i) {
-          final grupo = grupos[i];
-          final subtitulo = grupo.subtitulo;
-          return ListTile(
-            leading: Icon(
-              porCarpeta ? Icons.folder_outlined : Icons.person_outline,
-            ),
-            title: Text(
-              grupo.titulo,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: subtitulo == null
-                ? null
-                : Text(subtitulo, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: Text('${grupo.total}'),
-            onTap: () => _filtro.abrirGrupo(grupo.clave),
-          );
-        },
+    if (libros.isEmpty) {
+      return _VacioDesplazable(
+        child: EstadoVacio(
+          icono: Icons.search_off,
+          titulo: 'Sin resultados',
+          mensaje: 'Ningún libro coincide con los filtros o la búsqueda.',
+          accion: filtro.filtrosActivos > 0
+              ? TextButton(
+                  onPressed: _filtro.limpiarFiltros,
+                  child: const Text('Quitar filtros'),
+                )
+              : null,
+        ),
       );
     }
-
-    if (contenido.libros.isEmpty) return const _SinResultados();
     return ListaLibros(
-      libros: contenido.libros,
+      libros: libros,
       vista: filtro.vista,
-      duplicados: contenido.hashesDuplicados,
+      duplicados: duplicados,
     );
   }
 }
@@ -287,39 +261,43 @@ class _BarraEscaneo extends StatelessWidget {
   }
 }
 
-/// Fila de chips con desplazamiento horizontal.
-class _FilaChips extends StatelessWidget {
-  const _FilaChips({required this.children});
+/// Línea discreta con los filtros activos ("EPUB, PDF · Ene–Mar 2026"),
+/// cada uno con su X para quitarlo.
+class _FiltrosActivos extends StatelessWidget {
+  const _FiltrosActivos({required this.elementos});
 
-  final List<Widget> children;
+  final List<({String texto, VoidCallback quitar})> elementos;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: ListView.separated(
+    final tema = Theme.of(context);
+    final color = tema.colorScheme.onSurfaceVariant;
+    final estilo = tema.textTheme.bodySmall?.copyWith(color: color);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        itemCount: children.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => Center(child: children[i]),
-      ),
-    );
-  }
-}
-
-class _SinResultados extends StatelessWidget {
-  const _SinResultados();
-
-  @override
-  Widget build(BuildContext context) {
-    return const _VacioDesplazable(
-      child: EstadoVacio(
-        icono: Icons.search_off,
-        titulo: 'Sin resultados',
-        mensaje:
-            'Ningún libro coincide con la sección, los filtros o la '
-            'búsqueda actuales.',
+        padding: const EdgeInsets.only(left: 16, right: 8),
+        child: Row(
+          children: [
+            Icon(Icons.filter_alt_outlined, size: 16, color: color),
+            const SizedBox(width: 6),
+            for (final (i, elemento) in elementos.indexed) ...[
+              if (i > 0) Text('·', style: estilo),
+              Padding(
+                padding: EdgeInsets.only(left: i > 0 ? 8 : 0),
+                child: Text(elemento.texto, style: estilo),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: 16),
+                tooltip: 'Quitar «${elemento.texto}»',
+                visualDensity: VisualDensity.compact,
+                color: color,
+                onPressed: elemento.quitar,
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

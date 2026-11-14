@@ -1,10 +1,15 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/database/funciones_sql.dart';
+import '../../../core/formats/formato_libro.dart';
+import '../../../core/utils/formato.dart';
+import '../domain/consulta_biblioteca.dart';
 import 'escaner/modelos_escaneo.dart';
 
 /// Colección junto con el número de libros que contiene.
@@ -24,6 +29,141 @@ class BibliotecaRepository {
 
   Stream<List<Libro>> observarLibros() {
     return (_db.select(_db.libros)..where(_visible)).watch();
+  }
+
+  // ---------------------------------------------------------- Biblioteca
+
+  /// Texto personalizado si tiene algo, como `LibroVisible`.
+  static Expression<String> _conTexto(Expression<String> valor) =>
+      valor.trim().nullIf(const Constant(''));
+
+  static Expression<String> _tituloVisible($LibrosTable l) =>
+      coalesce([_conTexto(l.tituloPersonalizado), l.titulo]);
+
+  static Expression<String> _autorVisible($LibrosTable l) =>
+      coalesce([_conTexto(l.autorPersonalizado), l.autor]);
+
+  /// `normalizar(…)`: sin acentos ni mayúsculas (ver funciones_sql.dart).
+  static Expression<String> _normalizar(Expression<String> texto) =>
+      FunctionCallExpression<String>(funcionNormalizar, [texto]);
+
+  Expression<bool> _cumple($LibrosTable l, ConsultaBiblioteca consulta) {
+    final condiciones = <Expression<bool>>[_visible(l)];
+
+    if (consulta.formatos.isNotEmpty) {
+      condiciones.add(l.formato.isInValues(consulta.formatos));
+    }
+
+    final rango = consulta.rango;
+    if (rango != null) {
+      final desde = rango.inicio, hasta = rango.finExclusivo;
+      condiciones.add(switch (consulta.campoFecha) {
+        CampoFecha.anadido =>
+          l.anadidoEn.isBiggerOrEqualValue(desde) &
+              l.anadidoEn.isSmallerThanValue(hasta),
+        // Un libro nunca abierto (NULL) no cumple ninguna de las dos.
+        CampoFecha.ultimoAbierto =>
+          l.ultimaLectura.isBiggerOrEqualValue(desde) &
+              l.ultimaLectura.isSmallerThanValue(hasta),
+        CampoFecha.modificado =>
+          l.modificadoMs.isBiggerOrEqualValue(desde.millisecondsSinceEpoch) &
+              l.modificadoMs.isSmallerThanValue(hasta.millisecondsSinceEpoch),
+      });
+    }
+
+    // Busca en título y autor visibles y en el nombre del archivo. `instr`
+    // en vez de LIKE: así no hay que escapar % ni _.
+    final texto = normalizarBusqueda(consulta.busqueda.trim());
+    if (texto.isNotEmpty) {
+      final dondeBuscar = _normalizar(
+        _tituloVisible(l) +
+            const Constant(' ') +
+            coalesce([_autorVisible(l), const Constant('')]) +
+            const Constant(' ') +
+            l.nombreArchivo,
+      );
+      condiciones.add(
+        FunctionCallExpression<int>('instr', [
+          dondeBuscar,
+          Variable.withString(texto),
+        ]).isBiggerThanValue(0),
+      );
+    }
+    return Expression.and(condiciones);
+  }
+
+  List<OrderClauseGenerator<$LibrosTable>> _ordenDe(OrdenBiblioteca orden) {
+    OrderingTerm porTitulo($LibrosTable l) =>
+        OrderingTerm.asc(_normalizar(_tituloVisible(l)));
+    return switch (orden) {
+      OrdenBiblioteca.nombre => [porTitulo],
+      // Los libros sin autor van al final.
+      OrdenBiblioteca.autor => [
+        (l) => OrderingTerm(
+          expression: _normalizar(_autorVisible(l)),
+          nulls: NullsOrder.last,
+        ),
+        porTitulo,
+      ],
+      OrdenBiblioteca.fechaAnadida => [
+        (l) => OrderingTerm.desc(l.anadidoEn),
+        porTitulo,
+      ],
+      // Los nunca abiertos van al final.
+      OrdenBiblioteca.ultimoLeido => [
+        (l) => OrderingTerm(
+          expression: l.ultimaLectura,
+          mode: OrderingMode.desc,
+          nulls: NullsOrder.last,
+        ),
+        porTitulo,
+      ],
+      OrdenBiblioteca.tamano => [(l) => OrderingTerm.desc(l.tamano), porTitulo],
+    };
+  }
+
+  /// La consulta de la Biblioteca; aparte para poder ver su plan en los
+  /// tests.
+  @visibleForTesting
+  SimpleSelectStatement<$LibrosTable, Libro> consultaBiblioteca(
+    ConsultaBiblioteca consulta,
+  ) {
+    return _db.select(_db.libros)
+      ..where((l) => _cumple(l, consulta))
+      ..orderBy(_ordenDe(consulta.orden));
+  }
+
+  /// Libros visibles que cumplen [consulta], ya ordenados.
+  Stream<List<Libro>> observarBiblioteca(ConsultaBiblioteca consulta) =>
+      consultaBiblioteca(consulta).watch();
+
+  /// Cuántos libros visibles hay de cada formato (solo los presentes).
+  Stream<Map<FormatoLibro, int>> observarConteoFormatos() {
+    final libros = _db.libros;
+    final total = libros.id.count();
+    final consulta = _db.selectOnly(libros)
+      ..addColumns([libros.formato, total])
+      ..where(_visible(libros))
+      ..groupBy([libros.formato]);
+    return consulta.watch().map(
+      (filas) => {
+        for (final fila in filas)
+          fila.readWithConverter(libros.formato)!: fila.read(total) ?? 0,
+      },
+    );
+  }
+
+  /// Hashes parciales que comparten dos o más libros visibles.
+  Stream<Set<String>> observarHashesDuplicados() {
+    final libros = _db.libros;
+    final hash = libros.hashParcial;
+    final consulta = _db.selectOnly(libros)
+      ..addColumns([hash])
+      ..where(_visible(libros) & hash.isNotNull())
+      ..groupBy([hash], having: libros.id.count().isBiggerThanValue(1));
+    return consulta.watch().map(
+      (filas) => {for (final fila in filas) fila.read(hash)!},
+    );
   }
 
   /// Libros cuyo archivo no encontró el último escaneo, del más reciente al
@@ -417,6 +557,16 @@ final bibliotecaRepositoryProvider = Provider<BibliotecaRepository>(
 
 final librosProvider = StreamProvider<List<Libro>>(
   (ref) => ref.watch(bibliotecaRepositoryProvider).observarLibros(),
+);
+
+/// Libros visibles por formato; su suma es el total de la biblioteca.
+final conteoFormatosProvider = StreamProvider<Map<FormatoLibro, int>>(
+  (ref) => ref.watch(bibliotecaRepositoryProvider).observarConteoFormatos(),
+);
+
+/// Hashes parciales repetidos, para marcar los duplicados.
+final duplicadosProvider = StreamProvider<Set<String>>(
+  (ref) => ref.watch(bibliotecaRepositoryProvider).observarHashesDuplicados(),
 );
 
 final libroProvider = StreamProvider.family<Libro?, int>(

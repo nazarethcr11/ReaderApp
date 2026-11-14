@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/estado_vacio.dart';
 import '../data/biblioteca_repository.dart';
-import 'filtro_biblioteca.dart';
 import 'widgets/vistas_libros.dart';
 
 /// Pestaña Recientes: libros abiertos alguna vez, del más reciente al más
@@ -25,7 +24,10 @@ class RecientesScreen extends ConsumerWidget {
               titulo: 'Sin lecturas recientes',
               mensaje: 'Aquí aparecerán los últimos libros que abras.',
             )
-          : ListaLibros(libros: recientes, duplicados: hashesDuplicados(todos)),
+          : ListaLibros(
+              libros: recientes,
+              duplicados: ref.watch(duplicadosProvider).value ?? const {},
+            ),
     );
   }
 }
