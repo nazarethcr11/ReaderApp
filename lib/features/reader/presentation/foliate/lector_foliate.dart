@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/libro_visible.dart';
 import '../../../../core/database/preferencias_repository.dart';
 import '../../../../core/storage/plataforma_android.dart';
 import '../../../library/data/biblioteca_repository.dart';
@@ -212,7 +213,7 @@ class _LectorFoliateState extends ConsumerState<LectorFoliate> {
       builder: (context, error, _) {
         if (error != null) {
           return Scaffold(
-            appBar: AppBar(title: Text(widget.libro.titulo)),
+            appBar: AppBar(title: Text(widget.libro.tituloVisible)),
             body: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),

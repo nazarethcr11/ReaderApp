@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/libro_visible.dart';
 import '../../../../core/router/rutas.dart';
 import '../../../../core/utils/formato.dart';
 import '../../data/biblioteca_repository.dart';
@@ -114,14 +115,14 @@ class _TarjetaLibro extends StatelessWidget {
           const SizedBox(height: 6),
           Flexible(
             child: Text(
-              libro.titulo,
+              libro.tituloVisible,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: tema.textTheme.labelLarge,
             ),
           ),
           Text(
-            libro.autor ?? libro.formato.etiqueta,
+            libro.autorVisible ?? libro.formato.etiqueta,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: tema.textTheme.bodySmall?.copyWith(
@@ -201,14 +202,14 @@ class _FilaLibro extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    libro.titulo,
+                    libro.tituloVisible,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: tema.textTheme.titleSmall,
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    libro.autor ?? autorDesconocido,
+                    libro.autorVisible ?? autorDesconocido,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: tema.textTheme.bodySmall?.copyWith(color: gris),

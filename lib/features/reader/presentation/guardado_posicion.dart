@@ -58,7 +58,6 @@ class GuardadoPosicion {
       libroId,
       posicion: posicion.localizador,
       progreso: posicion.progreso,
-      terminado: posicion.esFinal,
     );
   }
 

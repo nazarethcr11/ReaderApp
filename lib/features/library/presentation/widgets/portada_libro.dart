@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/libro_visible.dart';
 import '../../../../core/formats/formato_libro.dart';
 
 /// Icono que representa a cada formato cuando no hay portada.
@@ -29,7 +30,7 @@ class PortadaLibro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rutaPortada = libro.rutaPortada;
+    final rutaPortada = libro.portadaVisible;
     final marcador = _MarcadorFormato(formato: libro.formato);
     return AspectRatio(
       aspectRatio: 2 / 3,

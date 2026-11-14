@@ -677,15 +677,79 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
     requiredDuringInsert: false,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<EstadoLectura, String> estado =
+  late final GeneratedColumnWithTypeConverter<EstadoLectura?, String> estado =
       GeneratedColumn<String>(
         'estado',
         aliasedName,
-        false,
+        true,
         type: DriftSqlType.string,
         requiredDuringInsert: false,
-        defaultValue: Constant(EstadoLectura.porLeer.name),
-      ).withConverter<EstadoLectura>($LibrosTable.$converterestado);
+      ).withConverter<EstadoLectura?>($LibrosTable.$converterestadon);
+  static const VerificationMeta _puntajeMeta = const VerificationMeta(
+    'puntaje',
+  );
+  @override
+  late final GeneratedColumn<double> puntaje = GeneratedColumn<double>(
+    'puntaje',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(puntaje).isBetweenValues(1, 5),
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tituloPersonalizadoMeta =
+      const VerificationMeta('tituloPersonalizado');
+  @override
+  late final GeneratedColumn<String> tituloPersonalizado =
+      GeneratedColumn<String>(
+        'titulo_personalizado',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _autorPersonalizadoMeta =
+      const VerificationMeta('autorPersonalizado');
+  @override
+  late final GeneratedColumn<String> autorPersonalizado =
+      GeneratedColumn<String>(
+        'autor_personalizado',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _rutaPortadaPersonalizadaMeta =
+      const VerificationMeta('rutaPortadaPersonalizada');
+  @override
+  late final GeneratedColumn<String> rutaPortadaPersonalizada =
+      GeneratedColumn<String>(
+        'ruta_portada_personalizada',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _numeroPaginasMeta = const VerificationMeta(
+    'numeroPaginas',
+  );
+  @override
+  late final GeneratedColumn<int> numeroPaginas = GeneratedColumn<int>(
+    'numero_paginas',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isbnMeta = const VerificationMeta('isbn');
+  @override
+  late final GeneratedColumn<String> isbn = GeneratedColumn<String>(
+    'isbn',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _favoritoMeta = const VerificationMeta(
     'favorito',
   );
@@ -746,6 +810,12 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
     ultimaLectura,
     ajustesPropios,
     estado,
+    puntaje,
+    tituloPersonalizado,
+    autorPersonalizado,
+    rutaPortadaPersonalizada,
+    numeroPaginas,
+    isbn,
     favorito,
     quitado,
     noDisponibleDesde,
@@ -876,6 +946,54 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
         ),
       );
     }
+    if (data.containsKey('puntaje')) {
+      context.handle(
+        _puntajeMeta,
+        puntaje.isAcceptableOrUnknown(data['puntaje']!, _puntajeMeta),
+      );
+    }
+    if (data.containsKey('titulo_personalizado')) {
+      context.handle(
+        _tituloPersonalizadoMeta,
+        tituloPersonalizado.isAcceptableOrUnknown(
+          data['titulo_personalizado']!,
+          _tituloPersonalizadoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('autor_personalizado')) {
+      context.handle(
+        _autorPersonalizadoMeta,
+        autorPersonalizado.isAcceptableOrUnknown(
+          data['autor_personalizado']!,
+          _autorPersonalizadoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ruta_portada_personalizada')) {
+      context.handle(
+        _rutaPortadaPersonalizadaMeta,
+        rutaPortadaPersonalizada.isAcceptableOrUnknown(
+          data['ruta_portada_personalizada']!,
+          _rutaPortadaPersonalizadaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('numero_paginas')) {
+      context.handle(
+        _numeroPaginasMeta,
+        numeroPaginas.isAcceptableOrUnknown(
+          data['numero_paginas']!,
+          _numeroPaginasMeta,
+        ),
+      );
+    }
+    if (data.containsKey('isbn')) {
+      context.handle(
+        _isbnMeta,
+        isbn.isAcceptableOrUnknown(data['isbn']!, _isbnMeta),
+      );
+    }
     if (data.containsKey('favorito')) {
       context.handle(
         _favoritoMeta,
@@ -968,11 +1086,35 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
         DriftSqlType.string,
         data['${effectivePrefix}ajustes_propios'],
       ),
-      estado: $LibrosTable.$converterestado.fromSql(
+      estado: $LibrosTable.$converterestadon.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}estado'],
-        )!,
+        ),
+      ),
+      puntaje: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}puntaje'],
+      ),
+      tituloPersonalizado: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}titulo_personalizado'],
+      ),
+      autorPersonalizado: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}autor_personalizado'],
+      ),
+      rutaPortadaPersonalizada: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ruta_portada_personalizada'],
+      ),
+      numeroPaginas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}numero_paginas'],
+      ),
+      isbn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}isbn'],
       ),
       favorito: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
@@ -998,6 +1140,8 @@ class $LibrosTable extends Libros with TableInfo<$LibrosTable, Libro> {
       const EnumNameConverter<FormatoLibro>(FormatoLibro.values);
   static JsonTypeConverter2<EstadoLectura, String, String> $converterestado =
       const EnumNameConverter<EstadoLectura>(EstadoLectura.values);
+  static JsonTypeConverter2<EstadoLectura?, String?, String?>
+  $converterestadon = JsonTypeConverter2.asNullable($converterestado);
 }
 
 class Libro extends DataClass implements Insertable<Libro> {
@@ -1039,7 +1183,22 @@ class Libro extends DataClass implements Insertable<Libro> {
   /// Ajustes de lectura propios de este libro, en JSON. Null: usa los
   /// globales.
   final String? ajustesPropios;
-  final EstadoLectura estado;
+
+  /// Null: sin estado (los libros recién encontrados). Los cambios pasan por
+  /// `ServicioEstadoLectura`, que mantiene los períodos de lectura.
+  final EstadoLectura? estado;
+
+  /// Valoración de 1 a 5 en pasos de 0,25 (los pasos los valida el
+  /// servicio); null si no tiene.
+  final double? puntaje;
+
+  /// Datos que el usuario corrige a mano. Tienen prioridad sobre los
+  /// leídos del archivo (ver `LibroVisible`); el escáner nunca los toca.
+  final String? tituloPersonalizado;
+  final String? autorPersonalizado;
+  final String? rutaPortadaPersonalizada;
+  final int? numeroPaginas;
+  final String? isbn;
   final bool favorito;
 
   /// El usuario lo quitó de la biblioteca sin borrar el archivo. La fila se
@@ -1066,7 +1225,13 @@ class Libro extends DataClass implements Insertable<Libro> {
     required this.anadidoEn,
     this.ultimaLectura,
     this.ajustesPropios,
-    required this.estado,
+    this.estado,
+    this.puntaje,
+    this.tituloPersonalizado,
+    this.autorPersonalizado,
+    this.rutaPortadaPersonalizada,
+    this.numeroPaginas,
+    this.isbn,
     required this.favorito,
     required this.quitado,
     this.noDisponibleDesde,
@@ -1103,10 +1268,30 @@ class Libro extends DataClass implements Insertable<Libro> {
     if (!nullToAbsent || ajustesPropios != null) {
       map['ajustes_propios'] = Variable<String>(ajustesPropios);
     }
-    {
+    if (!nullToAbsent || estado != null) {
       map['estado'] = Variable<String>(
-        $LibrosTable.$converterestado.toSql(estado),
+        $LibrosTable.$converterestadon.toSql(estado),
       );
+    }
+    if (!nullToAbsent || puntaje != null) {
+      map['puntaje'] = Variable<double>(puntaje);
+    }
+    if (!nullToAbsent || tituloPersonalizado != null) {
+      map['titulo_personalizado'] = Variable<String>(tituloPersonalizado);
+    }
+    if (!nullToAbsent || autorPersonalizado != null) {
+      map['autor_personalizado'] = Variable<String>(autorPersonalizado);
+    }
+    if (!nullToAbsent || rutaPortadaPersonalizada != null) {
+      map['ruta_portada_personalizada'] = Variable<String>(
+        rutaPortadaPersonalizada,
+      );
+    }
+    if (!nullToAbsent || numeroPaginas != null) {
+      map['numero_paginas'] = Variable<int>(numeroPaginas);
+    }
+    if (!nullToAbsent || isbn != null) {
+      map['isbn'] = Variable<String>(isbn);
     }
     map['favorito'] = Variable<bool>(favorito);
     map['quitado'] = Variable<bool>(quitado);
@@ -1143,7 +1328,25 @@ class Libro extends DataClass implements Insertable<Libro> {
       ajustesPropios: ajustesPropios == null && nullToAbsent
           ? const Value.absent()
           : Value(ajustesPropios),
-      estado: Value(estado),
+      estado: estado == null && nullToAbsent
+          ? const Value.absent()
+          : Value(estado),
+      puntaje: puntaje == null && nullToAbsent
+          ? const Value.absent()
+          : Value(puntaje),
+      tituloPersonalizado: tituloPersonalizado == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tituloPersonalizado),
+      autorPersonalizado: autorPersonalizado == null && nullToAbsent
+          ? const Value.absent()
+          : Value(autorPersonalizado),
+      rutaPortadaPersonalizada: rutaPortadaPersonalizada == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rutaPortadaPersonalizada),
+      numeroPaginas: numeroPaginas == null && nullToAbsent
+          ? const Value.absent()
+          : Value(numeroPaginas),
+      isbn: isbn == null && nullToAbsent ? const Value.absent() : Value(isbn),
       favorito: Value(favorito),
       quitado: Value(quitado),
       noDisponibleDesde: noDisponibleDesde == null && nullToAbsent
@@ -1175,9 +1378,21 @@ class Libro extends DataClass implements Insertable<Libro> {
       anadidoEn: serializer.fromJson<DateTime>(json['anadidoEn']),
       ultimaLectura: serializer.fromJson<DateTime?>(json['ultimaLectura']),
       ajustesPropios: serializer.fromJson<String?>(json['ajustesPropios']),
-      estado: $LibrosTable.$converterestado.fromJson(
-        serializer.fromJson<String>(json['estado']),
+      estado: $LibrosTable.$converterestadon.fromJson(
+        serializer.fromJson<String?>(json['estado']),
       ),
+      puntaje: serializer.fromJson<double?>(json['puntaje']),
+      tituloPersonalizado: serializer.fromJson<String?>(
+        json['tituloPersonalizado'],
+      ),
+      autorPersonalizado: serializer.fromJson<String?>(
+        json['autorPersonalizado'],
+      ),
+      rutaPortadaPersonalizada: serializer.fromJson<String?>(
+        json['rutaPortadaPersonalizada'],
+      ),
+      numeroPaginas: serializer.fromJson<int?>(json['numeroPaginas']),
+      isbn: serializer.fromJson<String?>(json['isbn']),
       favorito: serializer.fromJson<bool>(json['favorito']),
       quitado: serializer.fromJson<bool>(json['quitado']),
       noDisponibleDesde: serializer.fromJson<DateTime?>(
@@ -1206,9 +1421,17 @@ class Libro extends DataClass implements Insertable<Libro> {
       'anadidoEn': serializer.toJson<DateTime>(anadidoEn),
       'ultimaLectura': serializer.toJson<DateTime?>(ultimaLectura),
       'ajustesPropios': serializer.toJson<String?>(ajustesPropios),
-      'estado': serializer.toJson<String>(
-        $LibrosTable.$converterestado.toJson(estado),
+      'estado': serializer.toJson<String?>(
+        $LibrosTable.$converterestadon.toJson(estado),
       ),
+      'puntaje': serializer.toJson<double?>(puntaje),
+      'tituloPersonalizado': serializer.toJson<String?>(tituloPersonalizado),
+      'autorPersonalizado': serializer.toJson<String?>(autorPersonalizado),
+      'rutaPortadaPersonalizada': serializer.toJson<String?>(
+        rutaPortadaPersonalizada,
+      ),
+      'numeroPaginas': serializer.toJson<int?>(numeroPaginas),
+      'isbn': serializer.toJson<String?>(isbn),
       'favorito': serializer.toJson<bool>(favorito),
       'quitado': serializer.toJson<bool>(quitado),
       'noDisponibleDesde': serializer.toJson<DateTime?>(noDisponibleDesde),
@@ -1231,7 +1454,13 @@ class Libro extends DataClass implements Insertable<Libro> {
     DateTime? anadidoEn,
     Value<DateTime?> ultimaLectura = const Value.absent(),
     Value<String?> ajustesPropios = const Value.absent(),
-    EstadoLectura? estado,
+    Value<EstadoLectura?> estado = const Value.absent(),
+    Value<double?> puntaje = const Value.absent(),
+    Value<String?> tituloPersonalizado = const Value.absent(),
+    Value<String?> autorPersonalizado = const Value.absent(),
+    Value<String?> rutaPortadaPersonalizada = const Value.absent(),
+    Value<int?> numeroPaginas = const Value.absent(),
+    Value<String?> isbn = const Value.absent(),
     bool? favorito,
     bool? quitado,
     Value<DateTime?> noDisponibleDesde = const Value.absent(),
@@ -1255,7 +1484,21 @@ class Libro extends DataClass implements Insertable<Libro> {
     ajustesPropios: ajustesPropios.present
         ? ajustesPropios.value
         : this.ajustesPropios,
-    estado: estado ?? this.estado,
+    estado: estado.present ? estado.value : this.estado,
+    puntaje: puntaje.present ? puntaje.value : this.puntaje,
+    tituloPersonalizado: tituloPersonalizado.present
+        ? tituloPersonalizado.value
+        : this.tituloPersonalizado,
+    autorPersonalizado: autorPersonalizado.present
+        ? autorPersonalizado.value
+        : this.autorPersonalizado,
+    rutaPortadaPersonalizada: rutaPortadaPersonalizada.present
+        ? rutaPortadaPersonalizada.value
+        : this.rutaPortadaPersonalizada,
+    numeroPaginas: numeroPaginas.present
+        ? numeroPaginas.value
+        : this.numeroPaginas,
+    isbn: isbn.present ? isbn.value : this.isbn,
     favorito: favorito ?? this.favorito,
     quitado: quitado ?? this.quitado,
     noDisponibleDesde: noDisponibleDesde.present
@@ -1294,6 +1537,20 @@ class Libro extends DataClass implements Insertable<Libro> {
           ? data.ajustesPropios.value
           : this.ajustesPropios,
       estado: data.estado.present ? data.estado.value : this.estado,
+      puntaje: data.puntaje.present ? data.puntaje.value : this.puntaje,
+      tituloPersonalizado: data.tituloPersonalizado.present
+          ? data.tituloPersonalizado.value
+          : this.tituloPersonalizado,
+      autorPersonalizado: data.autorPersonalizado.present
+          ? data.autorPersonalizado.value
+          : this.autorPersonalizado,
+      rutaPortadaPersonalizada: data.rutaPortadaPersonalizada.present
+          ? data.rutaPortadaPersonalizada.value
+          : this.rutaPortadaPersonalizada,
+      numeroPaginas: data.numeroPaginas.present
+          ? data.numeroPaginas.value
+          : this.numeroPaginas,
+      isbn: data.isbn.present ? data.isbn.value : this.isbn,
       favorito: data.favorito.present ? data.favorito.value : this.favorito,
       quitado: data.quitado.present ? data.quitado.value : this.quitado,
       noDisponibleDesde: data.noDisponibleDesde.present
@@ -1321,6 +1578,12 @@ class Libro extends DataClass implements Insertable<Libro> {
           ..write('ultimaLectura: $ultimaLectura, ')
           ..write('ajustesPropios: $ajustesPropios, ')
           ..write('estado: $estado, ')
+          ..write('puntaje: $puntaje, ')
+          ..write('tituloPersonalizado: $tituloPersonalizado, ')
+          ..write('autorPersonalizado: $autorPersonalizado, ')
+          ..write('rutaPortadaPersonalizada: $rutaPortadaPersonalizada, ')
+          ..write('numeroPaginas: $numeroPaginas, ')
+          ..write('isbn: $isbn, ')
           ..write('favorito: $favorito, ')
           ..write('quitado: $quitado, ')
           ..write('noDisponibleDesde: $noDisponibleDesde')
@@ -1329,7 +1592,7 @@ class Libro extends DataClass implements Insertable<Libro> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     ruta,
     carpeta,
@@ -1346,10 +1609,16 @@ class Libro extends DataClass implements Insertable<Libro> {
     ultimaLectura,
     ajustesPropios,
     estado,
+    puntaje,
+    tituloPersonalizado,
+    autorPersonalizado,
+    rutaPortadaPersonalizada,
+    numeroPaginas,
+    isbn,
     favorito,
     quitado,
     noDisponibleDesde,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1370,6 +1639,12 @@ class Libro extends DataClass implements Insertable<Libro> {
           other.ultimaLectura == this.ultimaLectura &&
           other.ajustesPropios == this.ajustesPropios &&
           other.estado == this.estado &&
+          other.puntaje == this.puntaje &&
+          other.tituloPersonalizado == this.tituloPersonalizado &&
+          other.autorPersonalizado == this.autorPersonalizado &&
+          other.rutaPortadaPersonalizada == this.rutaPortadaPersonalizada &&
+          other.numeroPaginas == this.numeroPaginas &&
+          other.isbn == this.isbn &&
           other.favorito == this.favorito &&
           other.quitado == this.quitado &&
           other.noDisponibleDesde == this.noDisponibleDesde);
@@ -1391,7 +1666,13 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
   final Value<DateTime> anadidoEn;
   final Value<DateTime?> ultimaLectura;
   final Value<String?> ajustesPropios;
-  final Value<EstadoLectura> estado;
+  final Value<EstadoLectura?> estado;
+  final Value<double?> puntaje;
+  final Value<String?> tituloPersonalizado;
+  final Value<String?> autorPersonalizado;
+  final Value<String?> rutaPortadaPersonalizada;
+  final Value<int?> numeroPaginas;
+  final Value<String?> isbn;
   final Value<bool> favorito;
   final Value<bool> quitado;
   final Value<DateTime?> noDisponibleDesde;
@@ -1412,6 +1693,12 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     this.ultimaLectura = const Value.absent(),
     this.ajustesPropios = const Value.absent(),
     this.estado = const Value.absent(),
+    this.puntaje = const Value.absent(),
+    this.tituloPersonalizado = const Value.absent(),
+    this.autorPersonalizado = const Value.absent(),
+    this.rutaPortadaPersonalizada = const Value.absent(),
+    this.numeroPaginas = const Value.absent(),
+    this.isbn = const Value.absent(),
     this.favorito = const Value.absent(),
     this.quitado = const Value.absent(),
     this.noDisponibleDesde = const Value.absent(),
@@ -1433,6 +1720,12 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     this.ultimaLectura = const Value.absent(),
     this.ajustesPropios = const Value.absent(),
     this.estado = const Value.absent(),
+    this.puntaje = const Value.absent(),
+    this.tituloPersonalizado = const Value.absent(),
+    this.autorPersonalizado = const Value.absent(),
+    this.rutaPortadaPersonalizada = const Value.absent(),
+    this.numeroPaginas = const Value.absent(),
+    this.isbn = const Value.absent(),
     this.favorito = const Value.absent(),
     this.quitado = const Value.absent(),
     this.noDisponibleDesde = const Value.absent(),
@@ -1460,6 +1753,12 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     Expression<DateTime>? ultimaLectura,
     Expression<String>? ajustesPropios,
     Expression<String>? estado,
+    Expression<double>? puntaje,
+    Expression<String>? tituloPersonalizado,
+    Expression<String>? autorPersonalizado,
+    Expression<String>? rutaPortadaPersonalizada,
+    Expression<int>? numeroPaginas,
+    Expression<String>? isbn,
     Expression<bool>? favorito,
     Expression<bool>? quitado,
     Expression<DateTime>? noDisponibleDesde,
@@ -1481,6 +1780,14 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
       if (ultimaLectura != null) 'ultima_lectura': ultimaLectura,
       if (ajustesPropios != null) 'ajustes_propios': ajustesPropios,
       if (estado != null) 'estado': estado,
+      if (puntaje != null) 'puntaje': puntaje,
+      if (tituloPersonalizado != null)
+        'titulo_personalizado': tituloPersonalizado,
+      if (autorPersonalizado != null) 'autor_personalizado': autorPersonalizado,
+      if (rutaPortadaPersonalizada != null)
+        'ruta_portada_personalizada': rutaPortadaPersonalizada,
+      if (numeroPaginas != null) 'numero_paginas': numeroPaginas,
+      if (isbn != null) 'isbn': isbn,
       if (favorito != null) 'favorito': favorito,
       if (quitado != null) 'quitado': quitado,
       if (noDisponibleDesde != null) 'no_disponible_desde': noDisponibleDesde,
@@ -1503,7 +1810,13 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     Value<DateTime>? anadidoEn,
     Value<DateTime?>? ultimaLectura,
     Value<String?>? ajustesPropios,
-    Value<EstadoLectura>? estado,
+    Value<EstadoLectura?>? estado,
+    Value<double?>? puntaje,
+    Value<String?>? tituloPersonalizado,
+    Value<String?>? autorPersonalizado,
+    Value<String?>? rutaPortadaPersonalizada,
+    Value<int?>? numeroPaginas,
+    Value<String?>? isbn,
     Value<bool>? favorito,
     Value<bool>? quitado,
     Value<DateTime?>? noDisponibleDesde,
@@ -1525,6 +1838,13 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
       ultimaLectura: ultimaLectura ?? this.ultimaLectura,
       ajustesPropios: ajustesPropios ?? this.ajustesPropios,
       estado: estado ?? this.estado,
+      puntaje: puntaje ?? this.puntaje,
+      tituloPersonalizado: tituloPersonalizado ?? this.tituloPersonalizado,
+      autorPersonalizado: autorPersonalizado ?? this.autorPersonalizado,
+      rutaPortadaPersonalizada:
+          rutaPortadaPersonalizada ?? this.rutaPortadaPersonalizada,
+      numeroPaginas: numeroPaginas ?? this.numeroPaginas,
+      isbn: isbn ?? this.isbn,
       favorito: favorito ?? this.favorito,
       quitado: quitado ?? this.quitado,
       noDisponibleDesde: noDisponibleDesde ?? this.noDisponibleDesde,
@@ -1583,8 +1903,28 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
     }
     if (estado.present) {
       map['estado'] = Variable<String>(
-        $LibrosTable.$converterestado.toSql(estado.value),
+        $LibrosTable.$converterestadon.toSql(estado.value),
       );
+    }
+    if (puntaje.present) {
+      map['puntaje'] = Variable<double>(puntaje.value);
+    }
+    if (tituloPersonalizado.present) {
+      map['titulo_personalizado'] = Variable<String>(tituloPersonalizado.value);
+    }
+    if (autorPersonalizado.present) {
+      map['autor_personalizado'] = Variable<String>(autorPersonalizado.value);
+    }
+    if (rutaPortadaPersonalizada.present) {
+      map['ruta_portada_personalizada'] = Variable<String>(
+        rutaPortadaPersonalizada.value,
+      );
+    }
+    if (numeroPaginas.present) {
+      map['numero_paginas'] = Variable<int>(numeroPaginas.value);
+    }
+    if (isbn.present) {
+      map['isbn'] = Variable<String>(isbn.value);
     }
     if (favorito.present) {
       map['favorito'] = Variable<bool>(favorito.value);
@@ -1617,6 +1957,12 @@ class LibrosCompanion extends UpdateCompanion<Libro> {
           ..write('ultimaLectura: $ultimaLectura, ')
           ..write('ajustesPropios: $ajustesPropios, ')
           ..write('estado: $estado, ')
+          ..write('puntaje: $puntaje, ')
+          ..write('tituloPersonalizado: $tituloPersonalizado, ')
+          ..write('autorPersonalizado: $autorPersonalizado, ')
+          ..write('rutaPortadaPersonalizada: $rutaPortadaPersonalizada, ')
+          ..write('numeroPaginas: $numeroPaginas, ')
+          ..write('isbn: $isbn, ')
           ..write('favorito: $favorito, ')
           ..write('quitado: $quitado, ')
           ..write('noDisponibleDesde: $noDisponibleDesde')
@@ -3281,6 +3627,1140 @@ class ProgresoLecturaCompanion extends UpdateCompanion<Progreso> {
   }
 }
 
+class $PeriodosLecturaTable extends PeriodosLectura
+    with TableInfo<$PeriodosLecturaTable, PeriodoLectura> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PeriodosLecturaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _libroIdMeta = const VerificationMeta(
+    'libroId',
+  );
+  @override
+  late final GeneratedColumn<int> libroId = GeneratedColumn<int>(
+    'libro_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES libros (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _inicioMeta = const VerificationMeta('inicio');
+  @override
+  late final GeneratedColumn<DateTime> inicio = GeneratedColumn<DateTime>(
+    'inicio',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _finMeta = const VerificationMeta('fin');
+  @override
+  late final GeneratedColumn<DateTime> fin = GeneratedColumn<DateTime>(
+    'fin',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(fin).isBiggerOrEqual(inicio),
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _esRelecturaMeta = const VerificationMeta(
+    'esRelectura',
+  );
+  @override
+  late final GeneratedColumn<bool> esRelectura = GeneratedColumn<bool>(
+    'es_relectura',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("es_relectura" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _notaMeta = const VerificationMeta('nota');
+  @override
+  late final GeneratedColumn<String> nota = GeneratedColumn<String>(
+    'nota',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    libroId,
+    inicio,
+    fin,
+    esRelectura,
+    nota,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'periodos_lectura';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PeriodoLectura> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('libro_id')) {
+      context.handle(
+        _libroIdMeta,
+        libroId.isAcceptableOrUnknown(data['libro_id']!, _libroIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_libroIdMeta);
+    }
+    if (data.containsKey('inicio')) {
+      context.handle(
+        _inicioMeta,
+        inicio.isAcceptableOrUnknown(data['inicio']!, _inicioMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_inicioMeta);
+    }
+    if (data.containsKey('fin')) {
+      context.handle(
+        _finMeta,
+        fin.isAcceptableOrUnknown(data['fin']!, _finMeta),
+      );
+    }
+    if (data.containsKey('es_relectura')) {
+      context.handle(
+        _esRelecturaMeta,
+        esRelectura.isAcceptableOrUnknown(
+          data['es_relectura']!,
+          _esRelecturaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('nota')) {
+      context.handle(
+        _notaMeta,
+        nota.isAcceptableOrUnknown(data['nota']!, _notaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PeriodoLectura map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PeriodoLectura(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      libroId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}libro_id'],
+      )!,
+      inicio: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}inicio'],
+      )!,
+      fin: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fin'],
+      ),
+      esRelectura: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}es_relectura'],
+      )!,
+      nota: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nota'],
+      ),
+    );
+  }
+
+  @override
+  $PeriodosLecturaTable createAlias(String alias) {
+    return $PeriodosLecturaTable(attachedDatabase, alias);
+  }
+}
+
+class PeriodoLectura extends DataClass implements Insertable<PeriodoLectura> {
+  final int id;
+  final int libroId;
+  final DateTime inicio;
+
+  /// Null mientras se está leyendo.
+  final DateTime? fin;
+  final bool esRelectura;
+  final String? nota;
+  const PeriodoLectura({
+    required this.id,
+    required this.libroId,
+    required this.inicio,
+    this.fin,
+    required this.esRelectura,
+    this.nota,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['libro_id'] = Variable<int>(libroId);
+    map['inicio'] = Variable<DateTime>(inicio);
+    if (!nullToAbsent || fin != null) {
+      map['fin'] = Variable<DateTime>(fin);
+    }
+    map['es_relectura'] = Variable<bool>(esRelectura);
+    if (!nullToAbsent || nota != null) {
+      map['nota'] = Variable<String>(nota);
+    }
+    return map;
+  }
+
+  PeriodosLecturaCompanion toCompanion(bool nullToAbsent) {
+    return PeriodosLecturaCompanion(
+      id: Value(id),
+      libroId: Value(libroId),
+      inicio: Value(inicio),
+      fin: fin == null && nullToAbsent ? const Value.absent() : Value(fin),
+      esRelectura: Value(esRelectura),
+      nota: nota == null && nullToAbsent ? const Value.absent() : Value(nota),
+    );
+  }
+
+  factory PeriodoLectura.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PeriodoLectura(
+      id: serializer.fromJson<int>(json['id']),
+      libroId: serializer.fromJson<int>(json['libroId']),
+      inicio: serializer.fromJson<DateTime>(json['inicio']),
+      fin: serializer.fromJson<DateTime?>(json['fin']),
+      esRelectura: serializer.fromJson<bool>(json['esRelectura']),
+      nota: serializer.fromJson<String?>(json['nota']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'libroId': serializer.toJson<int>(libroId),
+      'inicio': serializer.toJson<DateTime>(inicio),
+      'fin': serializer.toJson<DateTime?>(fin),
+      'esRelectura': serializer.toJson<bool>(esRelectura),
+      'nota': serializer.toJson<String?>(nota),
+    };
+  }
+
+  PeriodoLectura copyWith({
+    int? id,
+    int? libroId,
+    DateTime? inicio,
+    Value<DateTime?> fin = const Value.absent(),
+    bool? esRelectura,
+    Value<String?> nota = const Value.absent(),
+  }) => PeriodoLectura(
+    id: id ?? this.id,
+    libroId: libroId ?? this.libroId,
+    inicio: inicio ?? this.inicio,
+    fin: fin.present ? fin.value : this.fin,
+    esRelectura: esRelectura ?? this.esRelectura,
+    nota: nota.present ? nota.value : this.nota,
+  );
+  PeriodoLectura copyWithCompanion(PeriodosLecturaCompanion data) {
+    return PeriodoLectura(
+      id: data.id.present ? data.id.value : this.id,
+      libroId: data.libroId.present ? data.libroId.value : this.libroId,
+      inicio: data.inicio.present ? data.inicio.value : this.inicio,
+      fin: data.fin.present ? data.fin.value : this.fin,
+      esRelectura: data.esRelectura.present
+          ? data.esRelectura.value
+          : this.esRelectura,
+      nota: data.nota.present ? data.nota.value : this.nota,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PeriodoLectura(')
+          ..write('id: $id, ')
+          ..write('libroId: $libroId, ')
+          ..write('inicio: $inicio, ')
+          ..write('fin: $fin, ')
+          ..write('esRelectura: $esRelectura, ')
+          ..write('nota: $nota')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, libroId, inicio, fin, esRelectura, nota);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PeriodoLectura &&
+          other.id == this.id &&
+          other.libroId == this.libroId &&
+          other.inicio == this.inicio &&
+          other.fin == this.fin &&
+          other.esRelectura == this.esRelectura &&
+          other.nota == this.nota);
+}
+
+class PeriodosLecturaCompanion extends UpdateCompanion<PeriodoLectura> {
+  final Value<int> id;
+  final Value<int> libroId;
+  final Value<DateTime> inicio;
+  final Value<DateTime?> fin;
+  final Value<bool> esRelectura;
+  final Value<String?> nota;
+  const PeriodosLecturaCompanion({
+    this.id = const Value.absent(),
+    this.libroId = const Value.absent(),
+    this.inicio = const Value.absent(),
+    this.fin = const Value.absent(),
+    this.esRelectura = const Value.absent(),
+    this.nota = const Value.absent(),
+  });
+  PeriodosLecturaCompanion.insert({
+    this.id = const Value.absent(),
+    required int libroId,
+    required DateTime inicio,
+    this.fin = const Value.absent(),
+    this.esRelectura = const Value.absent(),
+    this.nota = const Value.absent(),
+  }) : libroId = Value(libroId),
+       inicio = Value(inicio);
+  static Insertable<PeriodoLectura> custom({
+    Expression<int>? id,
+    Expression<int>? libroId,
+    Expression<DateTime>? inicio,
+    Expression<DateTime>? fin,
+    Expression<bool>? esRelectura,
+    Expression<String>? nota,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (libroId != null) 'libro_id': libroId,
+      if (inicio != null) 'inicio': inicio,
+      if (fin != null) 'fin': fin,
+      if (esRelectura != null) 'es_relectura': esRelectura,
+      if (nota != null) 'nota': nota,
+    });
+  }
+
+  PeriodosLecturaCompanion copyWith({
+    Value<int>? id,
+    Value<int>? libroId,
+    Value<DateTime>? inicio,
+    Value<DateTime?>? fin,
+    Value<bool>? esRelectura,
+    Value<String?>? nota,
+  }) {
+    return PeriodosLecturaCompanion(
+      id: id ?? this.id,
+      libroId: libroId ?? this.libroId,
+      inicio: inicio ?? this.inicio,
+      fin: fin ?? this.fin,
+      esRelectura: esRelectura ?? this.esRelectura,
+      nota: nota ?? this.nota,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (libroId.present) {
+      map['libro_id'] = Variable<int>(libroId.value);
+    }
+    if (inicio.present) {
+      map['inicio'] = Variable<DateTime>(inicio.value);
+    }
+    if (fin.present) {
+      map['fin'] = Variable<DateTime>(fin.value);
+    }
+    if (esRelectura.present) {
+      map['es_relectura'] = Variable<bool>(esRelectura.value);
+    }
+    if (nota.present) {
+      map['nota'] = Variable<String>(nota.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PeriodosLecturaCompanion(')
+          ..write('id: $id, ')
+          ..write('libroId: $libroId, ')
+          ..write('inicio: $inicio, ')
+          ..write('fin: $fin, ')
+          ..write('esRelectura: $esRelectura, ')
+          ..write('nota: $nota')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CategoriasTable extends Categorias
+    with TableInfo<$CategoriasTable, Categoria> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CategoriasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nombreMeta = const VerificationMeta('nombre');
+  @override
+  late final GeneratedColumn<String> nombre = GeneratedColumn<String>(
+    'nombre',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _claveMeta = const VerificationMeta('clave');
+  @override
+  late final GeneratedColumn<String> clave = GeneratedColumn<String>(
+    'clave',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<OrigenCategoria, String> origen =
+      GeneratedColumn<String>(
+        'origen',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(OrigenCategoria.manual.name),
+      ).withConverter<OrigenCategoria>($CategoriasTable.$converterorigen);
+  @override
+  List<GeneratedColumn> get $columns => [id, nombre, clave, origen];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'categorias';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Categoria> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('nombre')) {
+      context.handle(
+        _nombreMeta,
+        nombre.isAcceptableOrUnknown(data['nombre']!, _nombreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nombreMeta);
+    }
+    if (data.containsKey('clave')) {
+      context.handle(
+        _claveMeta,
+        clave.isAcceptableOrUnknown(data['clave']!, _claveMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_claveMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Categoria map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Categoria(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      nombre: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nombre'],
+      )!,
+      clave: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}clave'],
+      )!,
+      origen: $CategoriasTable.$converterorigen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}origen'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $CategoriasTable createAlias(String alias) {
+    return $CategoriasTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<OrigenCategoria, String, String> $converterorigen =
+      const EnumNameConverter<OrigenCategoria>(OrigenCategoria.values);
+}
+
+class Categoria extends DataClass implements Insertable<Categoria> {
+  final int id;
+
+  /// Tal como se muestra.
+  final String nombre;
+
+  /// Nombre normalizado (`claveCategoria`) que hace únicas las categorías
+  /// sin distinguir mayúsculas. Se calcula en Dart porque `NOCASE` de SQLite
+  /// solo entiende ASCII ("Ética" y "ética" serían distintas).
+  final String clave;
+  final OrigenCategoria origen;
+  const Categoria({
+    required this.id,
+    required this.nombre,
+    required this.clave,
+    required this.origen,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['nombre'] = Variable<String>(nombre);
+    map['clave'] = Variable<String>(clave);
+    {
+      map['origen'] = Variable<String>(
+        $CategoriasTable.$converterorigen.toSql(origen),
+      );
+    }
+    return map;
+  }
+
+  CategoriasCompanion toCompanion(bool nullToAbsent) {
+    return CategoriasCompanion(
+      id: Value(id),
+      nombre: Value(nombre),
+      clave: Value(clave),
+      origen: Value(origen),
+    );
+  }
+
+  factory Categoria.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Categoria(
+      id: serializer.fromJson<int>(json['id']),
+      nombre: serializer.fromJson<String>(json['nombre']),
+      clave: serializer.fromJson<String>(json['clave']),
+      origen: $CategoriasTable.$converterorigen.fromJson(
+        serializer.fromJson<String>(json['origen']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'nombre': serializer.toJson<String>(nombre),
+      'clave': serializer.toJson<String>(clave),
+      'origen': serializer.toJson<String>(
+        $CategoriasTable.$converterorigen.toJson(origen),
+      ),
+    };
+  }
+
+  Categoria copyWith({
+    int? id,
+    String? nombre,
+    String? clave,
+    OrigenCategoria? origen,
+  }) => Categoria(
+    id: id ?? this.id,
+    nombre: nombre ?? this.nombre,
+    clave: clave ?? this.clave,
+    origen: origen ?? this.origen,
+  );
+  Categoria copyWithCompanion(CategoriasCompanion data) {
+    return Categoria(
+      id: data.id.present ? data.id.value : this.id,
+      nombre: data.nombre.present ? data.nombre.value : this.nombre,
+      clave: data.clave.present ? data.clave.value : this.clave,
+      origen: data.origen.present ? data.origen.value : this.origen,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Categoria(')
+          ..write('id: $id, ')
+          ..write('nombre: $nombre, ')
+          ..write('clave: $clave, ')
+          ..write('origen: $origen')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, nombre, clave, origen);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Categoria &&
+          other.id == this.id &&
+          other.nombre == this.nombre &&
+          other.clave == this.clave &&
+          other.origen == this.origen);
+}
+
+class CategoriasCompanion extends UpdateCompanion<Categoria> {
+  final Value<int> id;
+  final Value<String> nombre;
+  final Value<String> clave;
+  final Value<OrigenCategoria> origen;
+  const CategoriasCompanion({
+    this.id = const Value.absent(),
+    this.nombre = const Value.absent(),
+    this.clave = const Value.absent(),
+    this.origen = const Value.absent(),
+  });
+  CategoriasCompanion.insert({
+    this.id = const Value.absent(),
+    required String nombre,
+    required String clave,
+    this.origen = const Value.absent(),
+  }) : nombre = Value(nombre),
+       clave = Value(clave);
+  static Insertable<Categoria> custom({
+    Expression<int>? id,
+    Expression<String>? nombre,
+    Expression<String>? clave,
+    Expression<String>? origen,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nombre != null) 'nombre': nombre,
+      if (clave != null) 'clave': clave,
+      if (origen != null) 'origen': origen,
+    });
+  }
+
+  CategoriasCompanion copyWith({
+    Value<int>? id,
+    Value<String>? nombre,
+    Value<String>? clave,
+    Value<OrigenCategoria>? origen,
+  }) {
+    return CategoriasCompanion(
+      id: id ?? this.id,
+      nombre: nombre ?? this.nombre,
+      clave: clave ?? this.clave,
+      origen: origen ?? this.origen,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (nombre.present) {
+      map['nombre'] = Variable<String>(nombre.value);
+    }
+    if (clave.present) {
+      map['clave'] = Variable<String>(clave.value);
+    }
+    if (origen.present) {
+      map['origen'] = Variable<String>(
+        $CategoriasTable.$converterorigen.toSql(origen.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CategoriasCompanion(')
+          ..write('id: $id, ')
+          ..write('nombre: $nombre, ')
+          ..write('clave: $clave, ')
+          ..write('origen: $origen')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LibrosCategoriasTable extends LibrosCategorias
+    with TableInfo<$LibrosCategoriasTable, LibroEnCategoria> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LibrosCategoriasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _libroIdMeta = const VerificationMeta(
+    'libroId',
+  );
+  @override
+  late final GeneratedColumn<int> libroId = GeneratedColumn<int>(
+    'libro_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES libros (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _categoriaIdMeta = const VerificationMeta(
+    'categoriaId',
+  );
+  @override
+  late final GeneratedColumn<int> categoriaId = GeneratedColumn<int>(
+    'categoria_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categorias (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [libroId, categoriaId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'libros_categorias';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LibroEnCategoria> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('libro_id')) {
+      context.handle(
+        _libroIdMeta,
+        libroId.isAcceptableOrUnknown(data['libro_id']!, _libroIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_libroIdMeta);
+    }
+    if (data.containsKey('categoria_id')) {
+      context.handle(
+        _categoriaIdMeta,
+        categoriaId.isAcceptableOrUnknown(
+          data['categoria_id']!,
+          _categoriaIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_categoriaIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {libroId, categoriaId};
+  @override
+  LibroEnCategoria map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LibroEnCategoria(
+      libroId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}libro_id'],
+      )!,
+      categoriaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}categoria_id'],
+      )!,
+    );
+  }
+
+  @override
+  $LibrosCategoriasTable createAlias(String alias) {
+    return $LibrosCategoriasTable(attachedDatabase, alias);
+  }
+}
+
+class LibroEnCategoria extends DataClass
+    implements Insertable<LibroEnCategoria> {
+  final int libroId;
+  final int categoriaId;
+  const LibroEnCategoria({required this.libroId, required this.categoriaId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['libro_id'] = Variable<int>(libroId);
+    map['categoria_id'] = Variable<int>(categoriaId);
+    return map;
+  }
+
+  LibrosCategoriasCompanion toCompanion(bool nullToAbsent) {
+    return LibrosCategoriasCompanion(
+      libroId: Value(libroId),
+      categoriaId: Value(categoriaId),
+    );
+  }
+
+  factory LibroEnCategoria.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LibroEnCategoria(
+      libroId: serializer.fromJson<int>(json['libroId']),
+      categoriaId: serializer.fromJson<int>(json['categoriaId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'libroId': serializer.toJson<int>(libroId),
+      'categoriaId': serializer.toJson<int>(categoriaId),
+    };
+  }
+
+  LibroEnCategoria copyWith({int? libroId, int? categoriaId}) =>
+      LibroEnCategoria(
+        libroId: libroId ?? this.libroId,
+        categoriaId: categoriaId ?? this.categoriaId,
+      );
+  LibroEnCategoria copyWithCompanion(LibrosCategoriasCompanion data) {
+    return LibroEnCategoria(
+      libroId: data.libroId.present ? data.libroId.value : this.libroId,
+      categoriaId: data.categoriaId.present
+          ? data.categoriaId.value
+          : this.categoriaId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LibroEnCategoria(')
+          ..write('libroId: $libroId, ')
+          ..write('categoriaId: $categoriaId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(libroId, categoriaId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LibroEnCategoria &&
+          other.libroId == this.libroId &&
+          other.categoriaId == this.categoriaId);
+}
+
+class LibrosCategoriasCompanion extends UpdateCompanion<LibroEnCategoria> {
+  final Value<int> libroId;
+  final Value<int> categoriaId;
+  final Value<int> rowid;
+  const LibrosCategoriasCompanion({
+    this.libroId = const Value.absent(),
+    this.categoriaId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LibrosCategoriasCompanion.insert({
+    required int libroId,
+    required int categoriaId,
+    this.rowid = const Value.absent(),
+  }) : libroId = Value(libroId),
+       categoriaId = Value(categoriaId);
+  static Insertable<LibroEnCategoria> custom({
+    Expression<int>? libroId,
+    Expression<int>? categoriaId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (libroId != null) 'libro_id': libroId,
+      if (categoriaId != null) 'categoria_id': categoriaId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LibrosCategoriasCompanion copyWith({
+    Value<int>? libroId,
+    Value<int>? categoriaId,
+    Value<int>? rowid,
+  }) {
+    return LibrosCategoriasCompanion(
+      libroId: libroId ?? this.libroId,
+      categoriaId: categoriaId ?? this.categoriaId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (libroId.present) {
+      map['libro_id'] = Variable<int>(libroId.value);
+    }
+    if (categoriaId.present) {
+      map['categoria_id'] = Variable<int>(categoriaId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LibrosCategoriasCompanion(')
+          ..write('libroId: $libroId, ')
+          ..write('categoriaId: $categoriaId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MetasLecturaTable extends MetasLectura
+    with TableInfo<$MetasLecturaTable, MetaLectura> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MetasLecturaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _anioMeta = const VerificationMeta('anio');
+  @override
+  late final GeneratedColumn<int> anio = GeneratedColumn<int>(
+    'anio',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _metaMeta = const VerificationMeta('meta');
+  @override
+  late final GeneratedColumn<int> meta = GeneratedColumn<int>(
+    'meta',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(meta).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [anio, meta];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'metas_lectura';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MetaLectura> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('anio')) {
+      context.handle(
+        _anioMeta,
+        anio.isAcceptableOrUnknown(data['anio']!, _anioMeta),
+      );
+    }
+    if (data.containsKey('meta')) {
+      context.handle(
+        _metaMeta,
+        meta.isAcceptableOrUnknown(data['meta']!, _metaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_metaMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {anio};
+  @override
+  MetaLectura map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MetaLectura(
+      anio: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}anio'],
+      )!,
+      meta: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}meta'],
+      )!,
+    );
+  }
+
+  @override
+  $MetasLecturaTable createAlias(String alias) {
+    return $MetasLecturaTable(attachedDatabase, alias);
+  }
+}
+
+class MetaLectura extends DataClass implements Insertable<MetaLectura> {
+  /// Año natural (Dart no admite la ñ en los nombres).
+  final int anio;
+  final int meta;
+  const MetaLectura({required this.anio, required this.meta});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['anio'] = Variable<int>(anio);
+    map['meta'] = Variable<int>(meta);
+    return map;
+  }
+
+  MetasLecturaCompanion toCompanion(bool nullToAbsent) {
+    return MetasLecturaCompanion(anio: Value(anio), meta: Value(meta));
+  }
+
+  factory MetaLectura.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MetaLectura(
+      anio: serializer.fromJson<int>(json['anio']),
+      meta: serializer.fromJson<int>(json['meta']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'anio': serializer.toJson<int>(anio),
+      'meta': serializer.toJson<int>(meta),
+    };
+  }
+
+  MetaLectura copyWith({int? anio, int? meta}) =>
+      MetaLectura(anio: anio ?? this.anio, meta: meta ?? this.meta);
+  MetaLectura copyWithCompanion(MetasLecturaCompanion data) {
+    return MetaLectura(
+      anio: data.anio.present ? data.anio.value : this.anio,
+      meta: data.meta.present ? data.meta.value : this.meta,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MetaLectura(')
+          ..write('anio: $anio, ')
+          ..write('meta: $meta')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(anio, meta);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MetaLectura &&
+          other.anio == this.anio &&
+          other.meta == this.meta);
+}
+
+class MetasLecturaCompanion extends UpdateCompanion<MetaLectura> {
+  final Value<int> anio;
+  final Value<int> meta;
+  const MetasLecturaCompanion({
+    this.anio = const Value.absent(),
+    this.meta = const Value.absent(),
+  });
+  MetasLecturaCompanion.insert({
+    this.anio = const Value.absent(),
+    required int meta,
+  }) : meta = Value(meta);
+  static Insertable<MetaLectura> custom({
+    Expression<int>? anio,
+    Expression<int>? meta,
+  }) {
+    return RawValuesInsertable({
+      if (anio != null) 'anio': anio,
+      if (meta != null) 'meta': meta,
+    });
+  }
+
+  MetasLecturaCompanion copyWith({Value<int>? anio, Value<int>? meta}) {
+    return MetasLecturaCompanion(
+      anio: anio ?? this.anio,
+      meta: meta ?? this.meta,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (anio.present) {
+      map['anio'] = Variable<int>(anio.value);
+    }
+    if (meta.present) {
+      map['meta'] = Variable<int>(meta.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MetasLecturaCompanion(')
+          ..write('anio: $anio, ')
+          ..write('meta: $meta')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3297,6 +4777,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ProgresoLecturaTable progresoLectura = $ProgresoLecturaTable(
     this,
   );
+  late final $PeriodosLecturaTable periodosLectura = $PeriodosLecturaTable(
+    this,
+  );
+  late final $CategoriasTable categorias = $CategoriasTable(this);
+  late final $LibrosCategoriasTable librosCategorias = $LibrosCategoriasTable(
+    this,
+  );
+  late final $MetasLecturaTable metasLectura = $MetasLecturaTable(this);
   late final Index librosFormato = Index(
     'libros_formato',
     'CREATE INDEX libros_formato ON libros (formato)',
@@ -3317,6 +4805,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'libros_ultima_lectura',
     'CREATE INDEX libros_ultima_lectura ON libros (ultima_lectura)',
   );
+  late final Index periodosLecturaLibro = Index(
+    'periodos_lectura_libro',
+    'CREATE INDEX periodos_lectura_libro ON periodos_lectura (libro_id)',
+  );
+  late final Index periodosLecturaAbierto = Index(
+    'periodos_lectura_abierto',
+    'CREATE UNIQUE INDEX periodos_lectura_abierto ON periodos_lectura (libro_id) WHERE fin IS NULL',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3330,11 +4826,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     anotaciones,
     sesionesLectura,
     progresoLectura,
+    periodosLectura,
+    categorias,
+    librosCategorias,
+    metasLectura,
     librosFormato,
     librosEstado,
     librosFavorito,
     librosAnadidoEn,
     librosUltimaLectura,
+    periodosLecturaLibro,
+    periodosLecturaAbierto,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3372,6 +4874,27 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('progreso_lectura', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'libros',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('periodos_lectura', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'libros',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('libros_categorias', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'categorias',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('libros_categorias', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3715,7 +5238,13 @@ typedef $$LibrosTableCreateCompanionBuilder = LibrosCompanion Function({
   Value<DateTime> anadidoEn,
   Value<DateTime?> ultimaLectura,
   Value<String?> ajustesPropios,
-  Value<EstadoLectura> estado,
+  Value<EstadoLectura?> estado,
+  Value<double?> puntaje,
+  Value<String?> tituloPersonalizado,
+  Value<String?> autorPersonalizado,
+  Value<String?> rutaPortadaPersonalizada,
+  Value<int?> numeroPaginas,
+  Value<String?> isbn,
   Value<bool> favorito,
   Value<bool> quitado,
   Value<DateTime?> noDisponibleDesde,
@@ -3736,7 +5265,13 @@ typedef $$LibrosTableUpdateCompanionBuilder = LibrosCompanion Function({
   Value<DateTime> anadidoEn,
   Value<DateTime?> ultimaLectura,
   Value<String?> ajustesPropios,
-  Value<EstadoLectura> estado,
+  Value<EstadoLectura?> estado,
+  Value<double?> puntaje,
+  Value<String?> tituloPersonalizado,
+  Value<String?> autorPersonalizado,
+  Value<String?> rutaPortadaPersonalizada,
+  Value<int?> numeroPaginas,
+  Value<String?> isbn,
   Value<bool> favorito,
   Value<bool> quitado,
   Value<DateTime?> noDisponibleDesde,
@@ -3819,6 +5354,46 @@ final class $$LibrosTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _progresoLecturaRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PeriodosLecturaTable, List<PeriodoLectura>>
+  _periodosLecturaRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.periodosLectura,
+    aliasName: 'libros__id__periodos_lectura__libro_id',
+  );
+
+  $$PeriodosLecturaTableProcessedTableManager get periodosLecturaRefs {
+    final manager = $$PeriodosLecturaTableTableManager(
+      $_db,
+      $_db.periodosLectura,
+    ).filter((f) => f.libroId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _periodosLecturaRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LibrosCategoriasTable, List<LibroEnCategoria>>
+  _librosCategoriasRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.librosCategorias,
+    aliasName: 'libros__id__libros_categorias__libro_id',
+  );
+
+  $$LibrosCategoriasTableProcessedTableManager get librosCategoriasRefs {
+    final manager = $$LibrosCategoriasTableTableManager(
+      $_db,
+      $_db.librosCategorias,
+    ).filter((f) => f.libroId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _librosCategoriasRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -3911,10 +5486,40 @@ class $$LibrosTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<EstadoLectura, EstadoLectura, String>
+  ColumnWithTypeConverterFilters<EstadoLectura?, EstadoLectura, String>
   get estado => $composableBuilder(
     column: $table.estado,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<double> get puntaje => $composableBuilder(
+    column: $table.puntaje,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tituloPersonalizado => $composableBuilder(
+    column: $table.tituloPersonalizado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get autorPersonalizado => $composableBuilder(
+    column: $table.autorPersonalizado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rutaPortadaPersonalizada => $composableBuilder(
+    column: $table.rutaPortadaPersonalizada,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get numeroPaginas => $composableBuilder(
+    column: $table.numeroPaginas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get isbn => $composableBuilder(
+    column: $table.isbn,
+    builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<bool> get favorito => $composableBuilder(
@@ -4031,6 +5636,56 @@ class $$LibrosTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> periodosLecturaRefs(
+    Expression<bool> Function($$PeriodosLecturaTableFilterComposer f) f,
+  ) {
+    final $$PeriodosLecturaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.periodosLectura,
+      getReferencedColumn: (t) => t.libroId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeriodosLecturaTableFilterComposer(
+            $db: $db,
+            $table: $db.periodosLectura,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> librosCategoriasRefs(
+    Expression<bool> Function($$LibrosCategoriasTableFilterComposer f) f,
+  ) {
+    final $$LibrosCategoriasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.librosCategorias,
+      getReferencedColumn: (t) => t.libroId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosCategoriasTableFilterComposer(
+            $db: $db,
+            $table: $db.librosCategorias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$LibrosTableOrderingComposer
@@ -4122,6 +5777,36 @@ class $$LibrosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get puntaje => $composableBuilder(
+    column: $table.puntaje,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tituloPersonalizado => $composableBuilder(
+    column: $table.tituloPersonalizado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get autorPersonalizado => $composableBuilder(
+    column: $table.autorPersonalizado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rutaPortadaPersonalizada => $composableBuilder(
+    column: $table.rutaPortadaPersonalizada,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get numeroPaginas => $composableBuilder(
+    column: $table.numeroPaginas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get isbn => $composableBuilder(
+    column: $table.isbn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get favorito => $composableBuilder(
     column: $table.favorito,
     builder: (column) => ColumnOrderings(column),
@@ -4206,8 +5891,34 @@ class $$LibrosTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumnWithTypeConverter<EstadoLectura, String> get estado =>
+  GeneratedColumnWithTypeConverter<EstadoLectura?, String> get estado =>
       $composableBuilder(column: $table.estado, builder: (column) => column);
+
+  GeneratedColumn<double> get puntaje =>
+      $composableBuilder(column: $table.puntaje, builder: (column) => column);
+
+  GeneratedColumn<String> get tituloPersonalizado => $composableBuilder(
+    column: $table.tituloPersonalizado,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get autorPersonalizado => $composableBuilder(
+    column: $table.autorPersonalizado,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get rutaPortadaPersonalizada => $composableBuilder(
+    column: $table.rutaPortadaPersonalizada,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get numeroPaginas => $composableBuilder(
+    column: $table.numeroPaginas,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get isbn =>
+      $composableBuilder(column: $table.isbn, builder: (column) => column);
 
   GeneratedColumn<bool> get favorito =>
       $composableBuilder(column: $table.favorito, builder: (column) => column);
@@ -4320,6 +6031,56 @@ class $$LibrosTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> periodosLecturaRefs<T extends Object>(
+    Expression<T> Function($$PeriodosLecturaTableAnnotationComposer a) f,
+  ) {
+    final $$PeriodosLecturaTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.periodosLectura,
+      getReferencedColumn: (t) => t.libroId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeriodosLecturaTableAnnotationComposer(
+            $db: $db,
+            $table: $db.periodosLectura,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> librosCategoriasRefs<T extends Object>(
+    Expression<T> Function($$LibrosCategoriasTableAnnotationComposer a) f,
+  ) {
+    final $$LibrosCategoriasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.librosCategorias,
+      getReferencedColumn: (t) => t.libroId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosCategoriasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.librosCategorias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$LibrosTableTableManager
@@ -4340,6 +6101,8 @@ class $$LibrosTableTableManager
             bool anotacionesRefs,
             bool sesionesLecturaRefs,
             bool progresoLecturaRefs,
+            bool periodosLecturaRefs,
+            bool librosCategoriasRefs,
           })
         > {
   $$LibrosTableTableManager(_$AppDatabase db, $LibrosTable table)
@@ -4370,7 +6133,13 @@ class $$LibrosTableTableManager
                 Value<DateTime> anadidoEn = const Value.absent(),
                 Value<DateTime?> ultimaLectura = const Value.absent(),
                 Value<String?> ajustesPropios = const Value.absent(),
-                Value<EstadoLectura> estado = const Value.absent(),
+                Value<EstadoLectura?> estado = const Value.absent(),
+                Value<double?> puntaje = const Value.absent(),
+                Value<String?> tituloPersonalizado = const Value.absent(),
+                Value<String?> autorPersonalizado = const Value.absent(),
+                Value<String?> rutaPortadaPersonalizada = const Value.absent(),
+                Value<int?> numeroPaginas = const Value.absent(),
+                Value<String?> isbn = const Value.absent(),
                 Value<bool> favorito = const Value.absent(),
                 Value<bool> quitado = const Value.absent(),
                 Value<DateTime?> noDisponibleDesde = const Value.absent(),
@@ -4391,6 +6160,12 @@ class $$LibrosTableTableManager
                 ultimaLectura: ultimaLectura,
                 ajustesPropios: ajustesPropios,
                 estado: estado,
+                puntaje: puntaje,
+                tituloPersonalizado: tituloPersonalizado,
+                autorPersonalizado: autorPersonalizado,
+                rutaPortadaPersonalizada: rutaPortadaPersonalizada,
+                numeroPaginas: numeroPaginas,
+                isbn: isbn,
                 favorito: favorito,
                 quitado: quitado,
                 noDisponibleDesde: noDisponibleDesde,
@@ -4412,7 +6187,13 @@ class $$LibrosTableTableManager
                 Value<DateTime> anadidoEn = const Value.absent(),
                 Value<DateTime?> ultimaLectura = const Value.absent(),
                 Value<String?> ajustesPropios = const Value.absent(),
-                Value<EstadoLectura> estado = const Value.absent(),
+                Value<EstadoLectura?> estado = const Value.absent(),
+                Value<double?> puntaje = const Value.absent(),
+                Value<String?> tituloPersonalizado = const Value.absent(),
+                Value<String?> autorPersonalizado = const Value.absent(),
+                Value<String?> rutaPortadaPersonalizada = const Value.absent(),
+                Value<int?> numeroPaginas = const Value.absent(),
+                Value<String?> isbn = const Value.absent(),
                 Value<bool> favorito = const Value.absent(),
                 Value<bool> quitado = const Value.absent(),
                 Value<DateTime?> noDisponibleDesde = const Value.absent(),
@@ -4433,6 +6214,12 @@ class $$LibrosTableTableManager
                 ultimaLectura: ultimaLectura,
                 ajustesPropios: ajustesPropios,
                 estado: estado,
+                puntaje: puntaje,
+                tituloPersonalizado: tituloPersonalizado,
+                autorPersonalizado: autorPersonalizado,
+                rutaPortadaPersonalizada: rutaPortadaPersonalizada,
+                numeroPaginas: numeroPaginas,
+                isbn: isbn,
                 favorito: favorito,
                 quitado: quitado,
                 noDisponibleDesde: noDisponibleDesde,
@@ -4451,6 +6238,8 @@ class $$LibrosTableTableManager
                 anotacionesRefs = false,
                 sesionesLecturaRefs = false,
                 progresoLecturaRefs = false,
+                periodosLecturaRefs = false,
+                librosCategoriasRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4459,6 +6248,8 @@ class $$LibrosTableTableManager
                     if (anotacionesRefs) db.anotaciones,
                     if (sesionesLecturaRefs) db.sesionesLectura,
                     if (progresoLecturaRefs) db.progresoLectura,
+                    if (periodosLecturaRefs) db.periodosLectura,
+                    if (librosCategoriasRefs) db.librosCategorias,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -4543,6 +6334,46 @@ class $$LibrosTableTableManager
                           referencedColumn: 'libro_id',
                           typedResults: items,
                         ),
+                      if (periodosLecturaRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Libro,
+                          $LibrosTable,
+                          PeriodoLectura,
+                          $PeriodosLecturaTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LibrosTableReferences
+                              ._periodosLecturaRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LibrosTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).periodosLecturaRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'libro_id',
+                          typedResults: items,
+                        ),
+                      if (librosCategoriasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Libro,
+                          $LibrosTable,
+                          LibroEnCategoria,
+                          $LibrosCategoriasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LibrosTableReferences
+                              ._librosCategoriasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LibrosTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).librosCategoriasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'libro_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4568,6 +6399,8 @@ typedef $$LibrosTableProcessedTableManager =
         bool anotacionesRefs,
         bool sesionesLecturaRefs,
         bool progresoLecturaRefs,
+        bool periodosLecturaRefs,
+        bool librosCategoriasRefs,
       })
     >;
 typedef $$ColeccionesTableCreateCompanionBuilder =
@@ -6173,6 +8006,1108 @@ typedef $$ProgresoLecturaTableProcessedTableManager =
       Progreso,
       PrefetchHooks Function({bool libroId})
     >;
+typedef $$PeriodosLecturaTableCreateCompanionBuilder =
+    PeriodosLecturaCompanion Function({
+      Value<int> id,
+      required int libroId,
+      required DateTime inicio,
+      Value<DateTime?> fin,
+      Value<bool> esRelectura,
+      Value<String?> nota,
+    });
+typedef $$PeriodosLecturaTableUpdateCompanionBuilder =
+    PeriodosLecturaCompanion Function({
+      Value<int> id,
+      Value<int> libroId,
+      Value<DateTime> inicio,
+      Value<DateTime?> fin,
+      Value<bool> esRelectura,
+      Value<String?> nota,
+    });
+
+final class $$PeriodosLecturaTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $PeriodosLecturaTable, PeriodoLectura> {
+  $$PeriodosLecturaTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LibrosTable _libroIdTable(_$AppDatabase db) =>
+      db.libros.createAlias('periodos_lectura__libro_id__libros__id');
+
+  $$LibrosTableProcessedTableManager get libroId {
+    final $_column = $_itemColumn<int>('libro_id')!;
+
+    final manager = $$LibrosTableTableManager(
+      $_db,
+      $_db.libros,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_libroIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PeriodosLecturaTableFilterComposer
+    extends Composer<_$AppDatabase, $PeriodosLecturaTable> {
+  $$PeriodosLecturaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get inicio => $composableBuilder(
+    column: $table.inicio,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fin => $composableBuilder(
+    column: $table.fin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get esRelectura => $composableBuilder(
+    column: $table.esRelectura,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nota => $composableBuilder(
+    column: $table.nota,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LibrosTableFilterComposer get libroId {
+    final $$LibrosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.libroId,
+      referencedTable: $db.libros,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosTableFilterComposer(
+            $db: $db,
+            $table: $db.libros,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PeriodosLecturaTableOrderingComposer
+    extends Composer<_$AppDatabase, $PeriodosLecturaTable> {
+  $$PeriodosLecturaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get inicio => $composableBuilder(
+    column: $table.inicio,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fin => $composableBuilder(
+    column: $table.fin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get esRelectura => $composableBuilder(
+    column: $table.esRelectura,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nota => $composableBuilder(
+    column: $table.nota,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LibrosTableOrderingComposer get libroId {
+    final $$LibrosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.libroId,
+      referencedTable: $db.libros,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosTableOrderingComposer(
+            $db: $db,
+            $table: $db.libros,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PeriodosLecturaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PeriodosLecturaTable> {
+  $$PeriodosLecturaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get inicio =>
+      $composableBuilder(column: $table.inicio, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fin =>
+      $composableBuilder(column: $table.fin, builder: (column) => column);
+
+  GeneratedColumn<bool> get esRelectura => $composableBuilder(
+    column: $table.esRelectura,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nota =>
+      $composableBuilder(column: $table.nota, builder: (column) => column);
+
+  $$LibrosTableAnnotationComposer get libroId {
+    final $$LibrosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.libroId,
+      referencedTable: $db.libros,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.libros,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PeriodosLecturaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PeriodosLecturaTable,
+          PeriodoLectura,
+          $$PeriodosLecturaTableFilterComposer,
+          $$PeriodosLecturaTableOrderingComposer,
+          $$PeriodosLecturaTableAnnotationComposer,
+          $$PeriodosLecturaTableCreateCompanionBuilder,
+          $$PeriodosLecturaTableUpdateCompanionBuilder,
+          (PeriodoLectura, $$PeriodosLecturaTableReferences),
+          PeriodoLectura,
+          PrefetchHooks Function({bool libroId})
+        > {
+  $$PeriodosLecturaTableTableManager(
+    _$AppDatabase db,
+    $PeriodosLecturaTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PeriodosLecturaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PeriodosLecturaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PeriodosLecturaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> libroId = const Value.absent(),
+                Value<DateTime> inicio = const Value.absent(),
+                Value<DateTime?> fin = const Value.absent(),
+                Value<bool> esRelectura = const Value.absent(),
+                Value<String?> nota = const Value.absent(),
+              }) => PeriodosLecturaCompanion(
+                id: id,
+                libroId: libroId,
+                inicio: inicio,
+                fin: fin,
+                esRelectura: esRelectura,
+                nota: nota,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int libroId,
+                required DateTime inicio,
+                Value<DateTime?> fin = const Value.absent(),
+                Value<bool> esRelectura = const Value.absent(),
+                Value<String?> nota = const Value.absent(),
+              }) => PeriodosLecturaCompanion.insert(
+                id: id,
+                libroId: libroId,
+                inicio: inicio,
+                fin: fin,
+                esRelectura: esRelectura,
+                nota: nota,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PeriodosLecturaTable, PeriodoLectura>(table),
+                  $$PeriodosLecturaTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({libroId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (libroId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.libroId,
+                        referencedTable: $$PeriodosLecturaTableReferences
+                            ._libroIdTable(db),
+                        referencedColumn: $$PeriodosLecturaTableReferences
+                            ._libroIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PeriodosLecturaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PeriodosLecturaTable,
+      PeriodoLectura,
+      $$PeriodosLecturaTableFilterComposer,
+      $$PeriodosLecturaTableOrderingComposer,
+      $$PeriodosLecturaTableAnnotationComposer,
+      $$PeriodosLecturaTableCreateCompanionBuilder,
+      $$PeriodosLecturaTableUpdateCompanionBuilder,
+      (PeriodoLectura, $$PeriodosLecturaTableReferences),
+      PeriodoLectura,
+      PrefetchHooks Function({bool libroId})
+    >;
+typedef $$CategoriasTableCreateCompanionBuilder = CategoriasCompanion Function({
+  Value<int> id,
+  required String nombre,
+  required String clave,
+  Value<OrigenCategoria> origen,
+});
+typedef $$CategoriasTableUpdateCompanionBuilder = CategoriasCompanion Function({
+  Value<int> id,
+  Value<String> nombre,
+  Value<String> clave,
+  Value<OrigenCategoria> origen,
+});
+
+final class $$CategoriasTableReferences
+    extends BaseReferences<_$AppDatabase, $CategoriasTable, Categoria> {
+  $$CategoriasTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$LibrosCategoriasTable, List<LibroEnCategoria>>
+  _librosCategoriasRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.librosCategorias,
+    aliasName: 'categorias__id__libros_categorias__categoria_id',
+  );
+
+  $$LibrosCategoriasTableProcessedTableManager get librosCategoriasRefs {
+    final manager = $$LibrosCategoriasTableTableManager(
+      $_db,
+      $_db.librosCategorias,
+    ).filter((f) => f.categoriaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _librosCategoriasRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$CategoriasTableFilterComposer
+    extends Composer<_$AppDatabase, $CategoriasTable> {
+  $$CategoriasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nombre => $composableBuilder(
+    column: $table.nombre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clave => $composableBuilder(
+    column: $table.clave,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<OrigenCategoria, OrigenCategoria, String>
+  get origen => $composableBuilder(
+    column: $table.origen,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  Expression<bool> librosCategoriasRefs(
+    Expression<bool> Function($$LibrosCategoriasTableFilterComposer f) f,
+  ) {
+    final $$LibrosCategoriasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.librosCategorias,
+      getReferencedColumn: (t) => t.categoriaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosCategoriasTableFilterComposer(
+            $db: $db,
+            $table: $db.librosCategorias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CategoriasTableOrderingComposer
+    extends Composer<_$AppDatabase, $CategoriasTable> {
+  $$CategoriasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nombre => $composableBuilder(
+    column: $table.nombre,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get clave => $composableBuilder(
+    column: $table.clave,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origen => $composableBuilder(
+    column: $table.origen,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CategoriasTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CategoriasTable> {
+  $$CategoriasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nombre =>
+      $composableBuilder(column: $table.nombre, builder: (column) => column);
+
+  GeneratedColumn<String> get clave =>
+      $composableBuilder(column: $table.clave, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<OrigenCategoria, String> get origen =>
+      $composableBuilder(column: $table.origen, builder: (column) => column);
+
+  Expression<T> librosCategoriasRefs<T extends Object>(
+    Expression<T> Function($$LibrosCategoriasTableAnnotationComposer a) f,
+  ) {
+    final $$LibrosCategoriasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.librosCategorias,
+      getReferencedColumn: (t) => t.categoriaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosCategoriasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.librosCategorias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CategoriasTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CategoriasTable,
+          Categoria,
+          $$CategoriasTableFilterComposer,
+          $$CategoriasTableOrderingComposer,
+          $$CategoriasTableAnnotationComposer,
+          $$CategoriasTableCreateCompanionBuilder,
+          $$CategoriasTableUpdateCompanionBuilder,
+          (Categoria, $$CategoriasTableReferences),
+          Categoria,
+          PrefetchHooks Function({bool librosCategoriasRefs})
+        > {
+  $$CategoriasTableTableManager(_$AppDatabase db, $CategoriasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CategoriasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CategoriasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CategoriasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> nombre = const Value.absent(),
+                Value<String> clave = const Value.absent(),
+                Value<OrigenCategoria> origen = const Value.absent(),
+              }) => CategoriasCompanion(
+                id: id,
+                nombre: nombre,
+                clave: clave,
+                origen: origen,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String nombre,
+                required String clave,
+                Value<OrigenCategoria> origen = const Value.absent(),
+              }) => CategoriasCompanion.insert(
+                id: id,
+                nombre: nombre,
+                clave: clave,
+                origen: origen,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CategoriasTable, Categoria>(table),
+                  $$CategoriasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({librosCategoriasRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (librosCategoriasRefs) db.librosCategorias,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (librosCategoriasRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Categoria,
+                      $CategoriasTable,
+                      LibroEnCategoria,
+                      $LibrosCategoriasTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$CategoriasTableReferences
+                          ._librosCategoriasRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$CategoriasTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).librosCategoriasRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'categoria_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CategoriasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CategoriasTable,
+      Categoria,
+      $$CategoriasTableFilterComposer,
+      $$CategoriasTableOrderingComposer,
+      $$CategoriasTableAnnotationComposer,
+      $$CategoriasTableCreateCompanionBuilder,
+      $$CategoriasTableUpdateCompanionBuilder,
+      (Categoria, $$CategoriasTableReferences),
+      Categoria,
+      PrefetchHooks Function({bool librosCategoriasRefs})
+    >;
+typedef $$LibrosCategoriasTableCreateCompanionBuilder =
+    LibrosCategoriasCompanion Function({
+      required int libroId,
+      required int categoriaId,
+      Value<int> rowid,
+    });
+typedef $$LibrosCategoriasTableUpdateCompanionBuilder =
+    LibrosCategoriasCompanion Function({
+      Value<int> libroId,
+      Value<int> categoriaId,
+      Value<int> rowid,
+    });
+
+final class $$LibrosCategoriasTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $LibrosCategoriasTable,
+          LibroEnCategoria
+        > {
+  $$LibrosCategoriasTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LibrosTable _libroIdTable(_$AppDatabase db) =>
+      db.libros.createAlias('libros_categorias__libro_id__libros__id');
+
+  $$LibrosTableProcessedTableManager get libroId {
+    final $_column = $_itemColumn<int>('libro_id')!;
+
+    final manager = $$LibrosTableTableManager(
+      $_db,
+      $_db.libros,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_libroIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CategoriasTable _categoriaIdTable(_$AppDatabase db) => db.categorias
+      .createAlias('libros_categorias__categoria_id__categorias__id');
+
+  $$CategoriasTableProcessedTableManager get categoriaId {
+    final $_column = $_itemColumn<int>('categoria_id')!;
+
+    final manager = $$CategoriasTableTableManager(
+      $_db,
+      $_db.categorias,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoriaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LibrosCategoriasTableFilterComposer
+    extends Composer<_$AppDatabase, $LibrosCategoriasTable> {
+  $$LibrosCategoriasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$LibrosTableFilterComposer get libroId {
+    final $$LibrosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.libroId,
+      referencedTable: $db.libros,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosTableFilterComposer(
+            $db: $db,
+            $table: $db.libros,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriasTableFilterComposer get categoriaId {
+    final $$CategoriasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoriaId,
+      referencedTable: $db.categorias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriasTableFilterComposer(
+            $db: $db,
+            $table: $db.categorias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LibrosCategoriasTableOrderingComposer
+    extends Composer<_$AppDatabase, $LibrosCategoriasTable> {
+  $$LibrosCategoriasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$LibrosTableOrderingComposer get libroId {
+    final $$LibrosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.libroId,
+      referencedTable: $db.libros,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosTableOrderingComposer(
+            $db: $db,
+            $table: $db.libros,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriasTableOrderingComposer get categoriaId {
+    final $$CategoriasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoriaId,
+      referencedTable: $db.categorias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriasTableOrderingComposer(
+            $db: $db,
+            $table: $db.categorias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LibrosCategoriasTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LibrosCategoriasTable> {
+  $$LibrosCategoriasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$LibrosTableAnnotationComposer get libroId {
+    final $$LibrosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.libroId,
+      referencedTable: $db.libros,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LibrosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.libros,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriasTableAnnotationComposer get categoriaId {
+    final $$CategoriasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoriaId,
+      referencedTable: $db.categorias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categorias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LibrosCategoriasTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LibrosCategoriasTable,
+          LibroEnCategoria,
+          $$LibrosCategoriasTableFilterComposer,
+          $$LibrosCategoriasTableOrderingComposer,
+          $$LibrosCategoriasTableAnnotationComposer,
+          $$LibrosCategoriasTableCreateCompanionBuilder,
+          $$LibrosCategoriasTableUpdateCompanionBuilder,
+          (LibroEnCategoria, $$LibrosCategoriasTableReferences),
+          LibroEnCategoria,
+          PrefetchHooks Function({bool libroId, bool categoriaId})
+        > {
+  $$LibrosCategoriasTableTableManager(
+    _$AppDatabase db,
+    $LibrosCategoriasTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LibrosCategoriasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LibrosCategoriasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LibrosCategoriasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> libroId = const Value.absent(),
+                Value<int> categoriaId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LibrosCategoriasCompanion(
+                libroId: libroId,
+                categoriaId: categoriaId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int libroId,
+                required int categoriaId,
+                Value<int> rowid = const Value.absent(),
+              }) => LibrosCategoriasCompanion.insert(
+                libroId: libroId,
+                categoriaId: categoriaId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LibrosCategoriasTable, LibroEnCategoria>(table),
+                  $$LibrosCategoriasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({libroId = false, categoriaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (libroId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.libroId,
+                        referencedTable: $$LibrosCategoriasTableReferences
+                            ._libroIdTable(db),
+                        referencedColumn: $$LibrosCategoriasTableReferences
+                            ._libroIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (categoriaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.categoriaId,
+                        referencedTable: $$LibrosCategoriasTableReferences
+                            ._categoriaIdTable(db),
+                        referencedColumn: $$LibrosCategoriasTableReferences
+                            ._categoriaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LibrosCategoriasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LibrosCategoriasTable,
+      LibroEnCategoria,
+      $$LibrosCategoriasTableFilterComposer,
+      $$LibrosCategoriasTableOrderingComposer,
+      $$LibrosCategoriasTableAnnotationComposer,
+      $$LibrosCategoriasTableCreateCompanionBuilder,
+      $$LibrosCategoriasTableUpdateCompanionBuilder,
+      (LibroEnCategoria, $$LibrosCategoriasTableReferences),
+      LibroEnCategoria,
+      PrefetchHooks Function({bool libroId, bool categoriaId})
+    >;
+typedef $$MetasLecturaTableCreateCompanionBuilder =
+    MetasLecturaCompanion Function({Value<int> anio, required int meta});
+typedef $$MetasLecturaTableUpdateCompanionBuilder =
+    MetasLecturaCompanion Function({Value<int> anio, Value<int> meta});
+
+class $$MetasLecturaTableFilterComposer
+    extends Composer<_$AppDatabase, $MetasLecturaTable> {
+  $$MetasLecturaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get anio => $composableBuilder(
+    column: $table.anio,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MetasLecturaTableOrderingComposer
+    extends Composer<_$AppDatabase, $MetasLecturaTable> {
+  $$MetasLecturaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get anio => $composableBuilder(
+    column: $table.anio,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get meta => $composableBuilder(
+    column: $table.meta,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MetasLecturaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MetasLecturaTable> {
+  $$MetasLecturaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get anio =>
+      $composableBuilder(column: $table.anio, builder: (column) => column);
+
+  GeneratedColumn<int> get meta =>
+      $composableBuilder(column: $table.meta, builder: (column) => column);
+}
+
+class $$MetasLecturaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MetasLecturaTable,
+          MetaLectura,
+          $$MetasLecturaTableFilterComposer,
+          $$MetasLecturaTableOrderingComposer,
+          $$MetasLecturaTableAnnotationComposer,
+          $$MetasLecturaTableCreateCompanionBuilder,
+          $$MetasLecturaTableUpdateCompanionBuilder,
+          (
+            MetaLectura,
+            BaseReferences<_$AppDatabase, $MetasLecturaTable, MetaLectura>,
+          ),
+          MetaLectura,
+          PrefetchHooks Function()
+        > {
+  $$MetasLecturaTableTableManager(_$AppDatabase db, $MetasLecturaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MetasLecturaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MetasLecturaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MetasLecturaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> anio = const Value.absent(),
+            Value<int> meta = const Value.absent(),
+          }) => MetasLecturaCompanion(anio: anio, meta: meta),
+          createCompanionCallback: ({
+            Value<int> anio = const Value.absent(),
+            required int meta,
+          }) => MetasLecturaCompanion.insert(anio: anio, meta: meta),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MetasLecturaTable, MetaLectura>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MetasLecturaTable,
+                    MetaLectura
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MetasLecturaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MetasLecturaTable,
+      MetaLectura,
+      $$MetasLecturaTableFilterComposer,
+      $$MetasLecturaTableOrderingComposer,
+      $$MetasLecturaTableAnnotationComposer,
+      $$MetasLecturaTableCreateCompanionBuilder,
+      $$MetasLecturaTableUpdateCompanionBuilder,
+      (
+        MetaLectura,
+        BaseReferences<_$AppDatabase, $MetasLecturaTable, MetaLectura>,
+      ),
+      MetaLectura,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6193,4 +9128,12 @@ class $AppDatabaseManager {
       $$SesionesLecturaTableTableManager(_db, _db.sesionesLectura);
   $$ProgresoLecturaTableTableManager get progresoLectura =>
       $$ProgresoLecturaTableTableManager(_db, _db.progresoLectura);
+  $$PeriodosLecturaTableTableManager get periodosLectura =>
+      $$PeriodosLecturaTableTableManager(_db, _db.periodosLectura);
+  $$CategoriasTableTableManager get categorias =>
+      $$CategoriasTableTableManager(_db, _db.categorias);
+  $$LibrosCategoriasTableTableManager get librosCategorias =>
+      $$LibrosCategoriasTableTableManager(_db, _db.librosCategorias);
+  $$MetasLecturaTableTableManager get metasLectura =>
+      $$MetasLecturaTableTableManager(_db, _db.metasLectura);
 }

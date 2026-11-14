@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/libro_visible.dart';
 import '../../../core/utils/formato.dart';
 import '../../../core/widgets/estado_vacio.dart';
 import '../data/biblioteca_repository.dart';
@@ -54,13 +55,15 @@ class NoDisponiblesScreen extends ConsumerWidget {
     final mensajes = ScaffoldMessenger.of(context);
     if (!await _confirmar(
       context,
-      titulo: '¿Purgar «${libro.titulo}»?',
+      titulo: '¿Purgar «${libro.tituloVisible}»?',
       mensaje: _avisoHistorial,
     )) {
       return;
     }
     await repositorio.purgarNoDisponible(libro.id);
-    mensajes.showSnackBar(SnackBar(content: Text('«${libro.titulo}» purgado')));
+    mensajes.showSnackBar(
+      SnackBar(content: Text('«${libro.tituloVisible}» purgado')),
+    );
   }
 
   Future<void> _purgarTodos(
@@ -132,7 +135,7 @@ class NoDisponiblesScreen extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.link_off),
                 title: Text(
-                  libro.titulo,
+                  libro.tituloVisible,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),

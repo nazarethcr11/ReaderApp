@@ -1,6 +1,6 @@
 import 'package:book_reader/core/database/app_database.dart';
 import 'package:book_reader/core/formats/formato_libro.dart';
-import 'package:book_reader/features/reader/data/anotaciones_repository.dart';
+import 'package:book_reader/features/seguimiento/data/estadisticas_repository.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

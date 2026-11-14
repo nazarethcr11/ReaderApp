@@ -635,8 +635,455 @@ i1.GeneratedColumn<int> _column_38(
     'CAST(strftime(\'%s\', CURRENT_TIMESTAMP) AS INTEGER)',
   ),
 );
+
+final class Schema6 extends i0.VersionedSchema {
+  Schema6({required super.database}) : super(version: 6);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    carpetas,
+    preferencias,
+    libros,
+    colecciones,
+    librosColecciones,
+    anotaciones,
+    sesionesLectura,
+    progresoLectura,
+    periodosLectura,
+    categorias,
+    librosCategorias,
+    metasLectura,
+    librosFormato,
+    librosEstado,
+    librosFavorito,
+    librosAnadidoEn,
+    librosUltimaLectura,
+    periodosLecturaLibro,
+    periodosLecturaAbierto,
+  ];
+  late final Shape0 carpetas = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'carpetas',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_1, _column_2, _column_3],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 preferencias = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'preferencias',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(clave)'],
+      columns: [_column_4, _column_5],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 libros = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'libros',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_39,
+        _column_40,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_21,
+        _column_22,
+        _column_23,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape3 colecciones = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'colecciones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_24, _column_25],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 librosColecciones = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'libros_colecciones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(libro_id, coleccion_id)'],
+      columns: [_column_26, _column_27],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 anotaciones = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'anotaciones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_26,
+        _column_28,
+        _column_29,
+        _column_30,
+        _column_31,
+        _column_32,
+        _column_25,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 sesionesLectura = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'sesiones_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_26, _column_33, _column_34, _column_35],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 progresoLectura = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'progreso_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(libro_id)'],
+      columns: [_column_26, _column_36, _column_37, _column_38],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 periodosLectura = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'periodos_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_26,
+        _column_33,
+        _column_46,
+        _column_47,
+        _column_31,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 categorias = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'categorias',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_2, _column_48, _column_49],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 librosCategorias = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'libros_categorias',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(libro_id, categoria_id)'],
+      columns: [_column_26, _column_50],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 metasLectura = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'metas_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(anio)'],
+      columns: [_column_51, _column_52],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index librosFormato = i1.Index(
+    'libros_formato',
+    'CREATE INDEX libros_formato ON libros (formato)',
+  );
+  final i1.Index librosEstado = i1.Index(
+    'libros_estado',
+    'CREATE INDEX libros_estado ON libros (estado)',
+  );
+  final i1.Index librosFavorito = i1.Index(
+    'libros_favorito',
+    'CREATE INDEX libros_favorito ON libros (favorito)',
+  );
+  final i1.Index librosAnadidoEn = i1.Index(
+    'libros_anadido_en',
+    'CREATE INDEX libros_anadido_en ON libros (anadido_en)',
+  );
+  final i1.Index librosUltimaLectura = i1.Index(
+    'libros_ultima_lectura',
+    'CREATE INDEX libros_ultima_lectura ON libros (ultima_lectura)',
+  );
+  final i1.Index periodosLecturaLibro = i1.Index(
+    'periodos_lectura_libro',
+    'CREATE INDEX periodos_lectura_libro ON periodos_lectura (libro_id)',
+  );
+  final i1.Index periodosLecturaAbierto = i1.Index(
+    'periodos_lectura_abierto',
+    'CREATE UNIQUE INDEX periodos_lectura_abierto ON periodos_lectura (libro_id) WHERE fin IS NULL',
+  );
+}
+
+class Shape8 extends i0.VersionedTable {
+  Shape8({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get ruta =>
+      columnsByName['ruta']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get carpeta =>
+      columnsByName['carpeta']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get nombreArchivo =>
+      columnsByName['nombre_archivo']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get formato =>
+      columnsByName['formato']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get tamano =>
+      columnsByName['tamano']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get modificadoMs =>
+      columnsByName['modificado_ms']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get hashParcial =>
+      columnsByName['hash_parcial']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get titulo =>
+      columnsByName['titulo']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get autor =>
+      columnsByName['autor']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get rutaPortada =>
+      columnsByName['ruta_portada']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get portadaPendiente =>
+      columnsByName['portada_pendiente']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get anadidoEn =>
+      columnsByName['anadido_en']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get ultimaLectura =>
+      columnsByName['ultima_lectura']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get ajustesPropios =>
+      columnsByName['ajustes_propios']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get estado =>
+      columnsByName['estado']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get puntaje =>
+      columnsByName['puntaje']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<String> get tituloPersonalizado =>
+      columnsByName['titulo_personalizado']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get autorPersonalizado =>
+      columnsByName['autor_personalizado']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get rutaPortadaPersonalizada =>
+      columnsByName['ruta_portada_personalizada']!
+          as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get numeroPaginas =>
+      columnsByName['numero_paginas']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get isbn =>
+      columnsByName['isbn']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get favorito =>
+      columnsByName['favorito']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get quitado =>
+      columnsByName['quitado']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get noDisponibleDesde =>
+      columnsByName['no_disponible_desde']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_39(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'estado',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<double> _column_40(String aliasedName) =>
+    i1.GeneratedColumn<double>(
+      'puntaje',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.double,
+      $customConstraints: 'NULL CHECK (puntaje BETWEEN 1.0 AND 5.0)',
+    );
+i1.GeneratedColumn<String> _column_41(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'titulo_personalizado',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_42(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'autor_personalizado',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_43(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'ruta_portada_personalizada',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<int> _column_44(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'numero_paginas',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+i1.GeneratedColumn<String> _column_45(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'isbn',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
+
+class Shape9 extends i0.VersionedTable {
+  Shape9({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get libroId =>
+      columnsByName['libro_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get inicio =>
+      columnsByName['inicio']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get fin =>
+      columnsByName['fin']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get esRelectura =>
+      columnsByName['es_relectura']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get nota =>
+      columnsByName['nota']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<int> _column_46(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'fin',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL CHECK (fin >= inicio)',
+    );
+i1.GeneratedColumn<int> _column_47(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'es_relectura',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0 CHECK (es_relectura IN (0, 1))',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+
+class Shape10 extends i0.VersionedTable {
+  Shape10({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get nombre =>
+      columnsByName['nombre']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get clave =>
+      columnsByName['clave']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get origen =>
+      columnsByName['origen']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_48(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'clave',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL UNIQUE',
+    );
+i1.GeneratedColumn<String> _column_49(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'origen',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT \'manual\'',
+      defaultValue: const i1.CustomExpression('\'manual\''),
+    );
+
+class Shape11 extends i0.VersionedTable {
+  Shape11({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get libroId =>
+      columnsByName['libro_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get categoriaId =>
+      columnsByName['categoria_id']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_50(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'categoria_id',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL REFERENCES categorias(id)ON DELETE CASCADE',
+    );
+
+class Shape12 extends i0.VersionedTable {
+  Shape12({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get anio =>
+      columnsByName['anio']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get meta =>
+      columnsByName['meta']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_51(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'anio',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<int> _column_52(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'meta',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL CHECK (meta > 0)',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
+  required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -645,6 +1092,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from4To5(migrator, schema);
         return 5;
+      case 5:
+        final schema = Schema6(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from5To6(migrator, schema);
+        return 6;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -653,6 +1105,7 @@ i0.MigrationStepWithVersion migrationSteps({
 
 i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
+  required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
 }) => i0.VersionedSchema.stepByStepHelper(
-  step: migrationSteps(from4To5: from4To5),
+  step: migrationSteps(from4To5: from4To5, from5To6: from5To6),
 );

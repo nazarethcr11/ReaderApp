@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/libro_visible.dart';
 
 /// Aviso para los formatos que todavía no tienen lector.
 class LectorPendiente extends StatelessWidget {
@@ -12,7 +13,7 @@ class LectorPendiente extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(libro.titulo)),
+      appBar: AppBar(title: Text(libro.tituloVisible)),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),

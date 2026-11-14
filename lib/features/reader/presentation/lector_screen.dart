@@ -4,10 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/libro_visible.dart';
 import '../../../core/database/preferencias_repository.dart';
 import '../../../core/formats/formato_libro.dart';
 import '../../../core/formats/mobi.dart';
 import '../../library/data/biblioteca_repository.dart';
+import '../../seguimiento/data/preferencias_seguimiento.dart';
+import '../../seguimiento/domain/servicio_estado_lectura.dart';
 import '../data/engines/foliate/foliate_reader_engine.dart';
 import '../../../core/storage/plataforma_android.dart';
 import '../data/engines/pdf/disposicion_pdf.dart';
@@ -51,10 +54,19 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
     final repositorio = ref.read(bibliotecaRepositoryProvider);
     final preferencias = ref.read(preferenciasRepositoryProvider);
 
-    final libro = await repositorio.obtenerLibro(widget.libroId);
-    if (libro == null) return null;
-    // Abrir un libro anota la fecha y lo pasa de "Por leer" a "Leyendo".
-    await repositorio.registrarApertura(libro.id);
+    final anterior = await repositorio.obtenerLibro(widget.libroId);
+    if (anterior == null) return null;
+    // Abrir un libro anota la fecha y, con el ajuste activado, lo pasa a
+    // "Leyendo" si estaba por leer o sin estado.
+    await ref
+        .read(servicioEstadoLecturaProvider)
+        .registrarApertura(
+          anterior.id,
+          marcarLeyendo: await ref.read(marcarLeyendoAlAbrirProvider.future),
+        );
+    // Con el estado ya actualizado: el lector lo usa para saber si preguntar
+    // "¿Terminaste el libro?".
+    final libro = await repositorio.obtenerLibro(widget.libroId) ?? anterior;
 
     final problema = await _comprobarArchivo(libro.ruta);
     final existe = problema == null;
@@ -138,13 +150,13 @@ class _LectorScreenState extends ConsumerState<LectorScreen> {
         final problema = datos.problemaArchivo;
         if (problema != null) {
           return _Aviso(
-            titulo: datos.libro.titulo,
+            titulo: datos.libro.tituloVisible,
             mensaje: '$problema\n\n${datos.libro.ruta}',
           );
         }
         if (datos.tieneDrm) {
           return _Aviso(
-            titulo: datos.libro.titulo,
+            titulo: datos.libro.tituloVisible,
             mensaje:
                 'Este libro está protegido con DRM.\n\n'
                 'Los libros comprados en tiendas como Kindle suelen ir '

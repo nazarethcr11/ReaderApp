@@ -179,12 +179,18 @@ class BibliotecaRepository {
     );
   }
 
+  /// Portadas que no se deben borrar al limpiar la caché: las extraídas y
+  /// las elegidas por el usuario.
   Future<Set<String>> portadasEnUso() async {
-    final consulta = _db.selectOnly(_db.libros, distinct: true)
-      ..addColumns([_db.libros.rutaPortada])
-      ..where(_db.libros.rutaPortada.isNotNull());
+    final extraida = _db.libros.rutaPortada;
+    final propia = _db.libros.rutaPortadaPersonalizada;
+    final consulta = _db.selectOnly(_db.libros)
+      ..addColumns([extraida, propia])
+      ..where(extraida.isNotNull() | propia.isNotNull());
     final filas = await consulta.get();
-    return {for (final f in filas) f.read(_db.libros.rutaPortada)!};
+    return {
+      for (final f in filas) ...[?f.read(extraida), ?f.read(propia)],
+    };
   }
 
   // ------------------------------------------------------ Acciones libro
@@ -198,20 +204,35 @@ class BibliotecaRepository {
   Future<void> cambiarFavorito(int id, bool favorito) =>
       _actualizar(id, LibrosCompanion(favorito: Value(favorito)));
 
-  Future<void> cambiarEstado(int id, EstadoLectura estado) =>
-      _actualizar(id, LibrosCompanion(estado: Value(estado)));
+  // El estado de lectura no se cambia aquí: pasa por ServicioEstadoLectura
+  // (features/seguimiento), que mantiene los períodos de lectura.
 
-  /// Al abrir un libro se anota la fecha y, si estaba por leer, pasa a
-  /// "Leyendo".
-  Future<void> registrarApertura(int id) async {
-    await _actualizar(
+  /// Guarda los datos corregidos a mano. Un texto vacío vuelve al dato del
+  /// archivo. Solo cambia lo que se pasa.
+  Future<void> guardarPersonalizacion(
+    int id, {
+    Value<String?> titulo = const Value.absent(),
+    Value<String?> autor = const Value.absent(),
+    Value<String?> rutaPortada = const Value.absent(),
+    Value<int?> numeroPaginas = const Value.absent(),
+    Value<String?> isbn = const Value.absent(),
+  }) {
+    Value<String?> limpio(Value<String?> valor) {
+      if (!valor.present) return valor;
+      final texto = valor.value?.trim();
+      return Value(texto == null || texto.isEmpty ? null : texto);
+    }
+
+    return _actualizar(
       id,
-      LibrosCompanion(ultimaLectura: Value(DateTime.now())),
+      LibrosCompanion(
+        tituloPersonalizado: limpio(titulo),
+        autorPersonalizado: limpio(autor),
+        rutaPortadaPersonalizada: limpio(rutaPortada),
+        numeroPaginas: numeroPaginas,
+        isbn: limpio(isbn),
+      ),
     );
-    await (_db.update(_db.libros)..where(
-          (l) => l.id.equals(id) & l.estado.equalsValue(EstadoLectura.porLeer),
-        ))
-        .write(const LibrosCompanion(estado: Value(EstadoLectura.leyendo)));
   }
 
   Future<Libro?> obtenerLibro(int id) {
@@ -225,14 +246,12 @@ class BibliotecaRepository {
   Future<void> anotarUltimaLectura(int id) =>
       _actualizar(id, LibrosCompanion(ultimaLectura: Value(DateTime.now())));
 
-  /// Guarda dónde se quedó la lectura, en `progreso_lectura`. Con
-  /// [terminado] el libro pasa a "Terminado" (solo si no lo estaba ya, para
-  /// no tocar `libros` de nuevo); nunca se le quita ese estado desde aquí.
+  /// Guarda dónde se quedó la lectura, en `progreso_lectura`. Nunca cambia
+  /// el estado: al llegar al final el lector pregunta si se terminó.
   Future<void> guardarProgreso(
     int id, {
     required String posicion,
     required double progreso,
-    bool terminado = false,
   }) async {
     await _db
         .into(_db.progresoLectura)
@@ -244,14 +263,6 @@ class BibliotecaRepository {
             actualizadoEn: Value(DateTime.now()),
           ),
         );
-    if (terminado) {
-      await (_db.update(_db.libros)..where(
-            (l) =>
-                l.id.equals(id) &
-                l.estado.equalsValue(EstadoLectura.terminado).not(),
-          ))
-          .write(const LibrosCompanion(estado: Value(EstadoLectura.terminado)));
-    }
   }
 
   Future<Progreso?> obtenerProgreso(int id) {
@@ -345,7 +356,12 @@ class BibliotecaRepository {
             _db.librosColecciones.coleccionId.equals(coleccionId) &
                 _visible(_db.libros),
           )
-          ..orderBy([OrderingTerm.asc(_db.libros.titulo)]);
+          // Por el título visible (el personalizado, si lo hay).
+          ..orderBy([
+            OrderingTerm.asc(
+              coalesce([_db.libros.tituloPersonalizado, _db.libros.titulo]),
+            ),
+          ]);
     return consulta.watch().map(
       (filas) => [for (final fila in filas) fila.readTable(_db.libros)],
     );

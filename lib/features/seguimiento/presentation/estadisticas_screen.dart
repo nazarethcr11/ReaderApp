@@ -3,30 +3,22 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/formato.dart';
 import '../../../core/widgets/estado_vacio.dart';
-import '../data/anotaciones_repository.dart';
+import '../data/estadisticas_repository.dart';
 
 /// Estadísticas de lectura: tiempo por día y por libro, y páginas por sesión.
-class EstadisticasScreen extends ConsumerStatefulWidget {
+/// Se actualiza sola cuando cambian las sesiones.
+class EstadisticasScreen extends ConsumerWidget {
   const EstadisticasScreen({super.key});
 
   @override
-  ConsumerState<EstadisticasScreen> createState() => _EstadisticasScreenState();
-}
-
-class _EstadisticasScreenState extends ConsumerState<EstadisticasScreen> {
-  late final Future<ResumenEstadisticas> _resumen = ref
-      .read(estadisticasRepositoryProvider)
-      .resumen();
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
+    final datos = ref.watch(resumenEstadisticasProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Estadísticas de lectura')),
-      body: FutureBuilder<ResumenEstadisticas>(
-        future: _resumen,
-        builder: (context, datos) {
-          final resumen = datos.data;
+      body: Builder(
+        builder: (context) {
+          final resumen = datos.value;
           if (datos.hasError) {
             return const Center(
               child: Text('No se pudieron cargar las estadísticas.'),

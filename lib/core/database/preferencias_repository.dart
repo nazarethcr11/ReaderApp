@@ -22,6 +22,8 @@ abstract final class ClavesPreferencias {
   static const lectorTextoModo = 'lector_texto_modo';
   static const lectorTeclasVolumen = 'lector_teclas_volumen';
   static const lectorAjustes = 'lector_ajustes';
+
+  static const seguimientoLeyendoAlAbrir = 'seguimiento_leyendo_al_abrir';
 }
 
 /// Lectura y escritura de ajustes clave-valor.

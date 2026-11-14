@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/libro_visible.dart';
 import '../../../../core/utils/formato.dart';
+import '../../../../core/widgets/dialogos_seguimiento.dart';
+import '../../../seguimiento/domain/servicio_estado_lectura.dart';
 import '../../data/biblioteca_repository.dart';
 import '../filtro_biblioteca.dart';
 
@@ -35,11 +38,11 @@ Future<void> mostrarAccionesLibro(
             children: [
               ListTile(
                 title: Text(
-                  libro.titulo,
+                  libro.tituloVisible,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                subtitle: Text(libro.autor ?? autorDesconocido),
+                subtitle: Text(libro.autorVisible ?? autorDesconocido),
               ),
               const Divider(height: 1),
               ListTile(
@@ -56,9 +59,8 @@ Future<void> mostrarAccionesLibro(
               ListTile(
                 leading: const Icon(Icons.flag_outlined),
                 title: const Text('Marcar como…'),
-                subtitle: Text(libro.estado.etiqueta),
-                onTap: () =>
-                    alElegir(() => _elegirEstado(context, repositorio, libro)),
+                subtitle: Text(etiquetaEstado(libro.estado)),
+                onTap: () => alElegir(() => _elegirEstado(context, ref, libro)),
               ),
               ListTile(
                 leading: const Icon(Icons.collections_bookmark_outlined),
@@ -86,7 +88,7 @@ Future<void> mostrarAccionesLibro(
                     ..hideCurrentSnackBar()
                     ..showSnackBar(
                       SnackBar(
-                        content: Text('«${libro.titulo}» quitado'),
+                        content: Text('«${libro.tituloVisible}» quitado'),
                         action: SnackBarAction(
                           label: 'Deshacer',
                           onPressed: () =>
@@ -120,17 +122,19 @@ Future<void> mostrarAccionesLibro(
 
 Future<void> _elegirEstado(
   BuildContext context,
-  BibliotecaRepository repositorio,
+  WidgetRef ref,
   Libro libro,
 ) async {
-  final elegido = await showDialog<EstadoLectura>(
+  final servicio = ref.read(servicioEstadoLecturaProvider);
+  // `null` es "Sin estado"; el registro distingue "nada elegido".
+  final elegido = await showDialog<({EstadoLectura? estado})>(
     context: context,
     builder: (dialogo) => SimpleDialog(
       title: const Text('Marcar como…'),
       children: [
-        for (final estado in EstadoLectura.values)
+        for (final estado in <EstadoLectura?>[...EstadoLectura.values, null])
           SimpleDialogOption(
-            onPressed: () => Navigator.of(dialogo).pop(estado),
+            onPressed: () => Navigator.of(dialogo).pop((estado: estado)),
             child: Row(
               children: [
                 Icon(
@@ -139,14 +143,35 @@ Future<void> _elegirEstado(
                       : Icons.radio_button_unchecked,
                 ),
                 const SizedBox(width: 16),
-                Text(estado.etiqueta),
+                Text(etiquetaEstado(estado)),
               ],
             ),
           ),
       ],
     ),
   );
-  if (elegido != null) await repositorio.cambiarEstado(libro.id, elegido);
+  if (elegido == null) return;
+  final nuevo = elegido.estado;
+
+  var resultado = await servicio.cambiarEstado(libro.id, nuevo);
+  if (resultado == ResultadoCambioEstado.requiereDecision) {
+    if (!context.mounted) return;
+    final cerrar = await preguntarCerrarPeriodo(context, etiquetaEstado(nuevo));
+    if (cerrar == null) return;
+    resultado = await servicio.cambiarEstado(
+      libro.id,
+      nuevo,
+      decision: cerrar ? DecisionPeriodo.cerrarHoy : DecisionPeriodo.descartar,
+    );
+  }
+  if (resultado == ResultadoCambioEstado.pedirPuntaje && context.mounted) {
+    final puntaje = await pedirPuntaje(
+      context,
+      titulo: libro.tituloVisible,
+      inicial: libro.puntaje,
+    );
+    if (puntaje != null) await servicio.guardarPuntaje(libro.id, puntaje);
+  }
 }
 
 Future<void> _mostrarInfo(
@@ -167,15 +192,23 @@ Future<void> _mostrarInfo(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            _Dato('Título', libro.titulo),
-            _Dato('Autor', libro.autor ?? autorDesconocido),
+            _Dato('Título', libro.tituloVisible),
+            _Dato('Autor', libro.autorVisible ?? autorDesconocido),
             _Dato('Formato', libro.formato.etiqueta),
             _Dato('Tamaño', formatearTamano(libro.tamano)),
             _Dato('Archivo', libro.nombreArchivo),
             _Dato('Carpeta', libro.carpeta),
             _Dato('Modificado', formatearFecha(modificado)),
             _Dato('Añadido', formatearFecha(libro.anadidoEn)),
-            _Dato('Estado', libro.estado.etiqueta),
+            _Dato('Estado', etiquetaEstado(libro.estado)),
+            if (libro.puntaje case final puntaje?)
+              _Dato(
+                'Puntaje',
+                puntaje
+                    .toStringAsFixed(2)
+                    .replaceFirst(RegExp(r'\.?0+$'), '')
+                    .replaceAll('.', ','),
+              ),
             if (copias.isNotEmpty)
               _Dato(
                 'Duplicados (${copias.length})',

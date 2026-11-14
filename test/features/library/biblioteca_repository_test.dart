@@ -1,4 +1,5 @@
 import 'package:book_reader/core/database/app_database.dart';
+import 'package:book_reader/core/database/libro_visible.dart';
 import 'package:book_reader/core/formats/formato_libro.dart';
 import 'package:book_reader/features/library/data/biblioteca_repository.dart';
 import 'package:book_reader/features/library/data/escaner/modelos_escaneo.dart';
@@ -199,16 +200,57 @@ void main() {
       await suscripcion.cancel();
     });
 
-    test('al llegar al final el libro pasa a Terminado', () async {
+    test(
+      'llegar al final no cambia el estado (lo decide el usuario)',
+      () async {
+        final a = await libro('a.epub');
+        await repo.guardarProgreso(a.id, posicion: '300', progreso: 1);
+        expect((await libro('a.epub')).estado, isNull);
+        expect((await repo.obtenerProgreso(a.id))?.progreso, 1);
+      },
+    );
+  });
+
+  group('datos personalizados', () {
+    test('tienen prioridad, se limpian y el escáner no los pisa', () async {
       final a = await libro('a.epub');
-      await repo.guardarProgreso(
+      // Los libros nuevos llegan sin estado.
+      expect(a.estado, isNull);
+      expect(a.tituloVisible, 'a.epub');
+
+      await repo.guardarPersonalizacion(
         a.id,
-        posicion: '300',
-        progreso: 1,
-        terminado: true,
+        titulo: const Value('  El título bueno '),
+        autor: const Value('Autora'),
+        isbn: const Value('   '),
+        numeroPaginas: const Value(320),
       );
-      expect((await libro('a.epub')).estado, EstadoLectura.terminado);
-      expect((await repo.obtenerProgreso(a.id))?.progreso, 1);
+      await repo.guardarEscaneados([archivo('a.epub', tamano: 300)]);
+
+      final cambiado = await libro('a.epub');
+      expect(cambiado.tituloVisible, 'El título bueno');
+      expect(cambiado.autorVisible, 'Autora');
+      expect(cambiado.titulo, 'a.epub');
+      expect(cambiado.isbn, isNull);
+      expect(cambiado.numeroPaginas, 320);
+      expect(cambiado.portadaVisible, isNull);
+
+      // Vaciar el título vuelve al del archivo.
+      await repo.guardarPersonalizacion(a.id, titulo: const Value(''));
+      expect((await libro('a.epub')).tituloVisible, 'a.epub');
+    });
+
+    test('las portadas propias cuentan como en uso', () async {
+      final a = await libro('a.epub');
+      await repo.guardarPersonalizacion(
+        a.id,
+        rutaPortada: const Value('/datos/portadas/propia.jpg'),
+      );
+      expect(await repo.portadasEnUso(), {'/datos/portadas/propia.jpg'});
+      expect(
+        (await libro('a.epub')).portadaVisible,
+        '/datos/portadas/propia.jpg',
+      );
     });
   });
 }

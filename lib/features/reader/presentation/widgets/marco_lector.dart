@@ -5,7 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/libro_visible.dart';
 import '../../../../core/storage/plataforma_android.dart';
+import '../../../../core/widgets/dialogos_seguimiento.dart';
+import '../../../seguimiento/data/estadisticas_repository.dart';
+import '../../../seguimiento/domain/reglas_seguimiento.dart';
+import '../../../seguimiento/domain/servicio_estado_lectura.dart';
 import '../../data/anotaciones_repository.dart';
 import '../../data/preferencias_lector.dart';
 import '../../domain/ajustes_lectura.dart';
@@ -77,7 +82,13 @@ class _MarcoLectorState extends ConsumerState<MarcoLector>
   late final PlataformaAndroid _plataforma;
   late final AnotacionesRepository _anotaciones;
   late final EstadisticasRepository _estadisticas;
+  late final ServicioEstadoLectura _servicioEstado;
   late final Listenable _cambios;
+
+  // "¿Terminaste el libro?": se pregunta una vez por sesión, al llegar a la
+  // última página.
+  bool? _anteriorEraFinal;
+  bool _preguntadoFin = false;
   StreamSubscription<int>? _teclasVolumen;
 
   // Sesión de lectura, para las estadísticas.
@@ -106,6 +117,7 @@ class _MarcoLectorState extends ConsumerState<MarcoLector>
     _plataforma = ref.read(plataformaProvider);
     _anotaciones = ref.read(anotacionesRepositoryProvider);
     _estadisticas = ref.read(estadisticasRepositoryProvider);
+    _servicioEstado = ref.read(servicioEstadoLecturaProvider);
     _cambios = Listenable.merge([widget.barrasVisibles, widget.control]);
 
     widget.barrasVisibles.addListener(_ajustarBarrasDelSistema);
@@ -171,10 +183,45 @@ class _MarcoLectorState extends ConsumerState<MarcoLector>
   }
 
   void _anotarAvance() {
-    final indice = _motor.currentPosition.value?.indice;
-    if (indice == null) return;
+    final posicion = _motor.currentPosition.value;
+    if (posicion == null) return;
+    final indice = posicion.indice;
     _indiceInicial ??= indice;
     if (indice > _indiceMaximo) _indiceMaximo = indice;
+
+    final anterior = _anteriorEraFinal;
+    _anteriorEraFinal = posicion.esFinal;
+    if (hayQuePreguntarSiTermino(
+      anteriorEraFinal: anterior,
+      esFinal: posicion.esFinal,
+      yaPreguntado: _preguntadoFin,
+      estado: widget.libro.estado,
+    )) {
+      _preguntadoFin = true;
+      // Fuera del aviso del motor, que puede llegar en mitad de un frame.
+      Future.microtask(_preguntarSiTermino);
+    }
+  }
+
+  /// Al llegar al final: el libro solo pasa a "Terminado" si el usuario lo
+  /// confirma, y entonces se ofrece puntuarlo.
+  Future<void> _preguntarSiTermino() async {
+    if (!mounted) return;
+    final libro = widget.libro;
+    if (!await preguntarSiTermino(context, libro.tituloVisible)) return;
+    final resultado = await _servicioEstado.cambiarEstado(
+      libro.id,
+      EstadoLectura.terminado,
+    );
+    if (resultado != ResultadoCambioEstado.pedirPuntaje || !mounted) return;
+    final puntaje = await pedirPuntaje(
+      context,
+      titulo: libro.tituloVisible,
+      inicial: libro.puntaje,
+    );
+    if (puntaje != null) {
+      await _servicioEstado.guardarPuntaje(libro.id, puntaje);
+    }
   }
 
   /// Crea la fila de la sesión la primera vez y después la actualiza.
@@ -385,7 +432,7 @@ class _MarcoLectorState extends ConsumerState<MarcoLector>
           const BackButton(),
           Expanded(
             child: Text(
-              widget.libro.titulo,
+              widget.libro.tituloVisible,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium,

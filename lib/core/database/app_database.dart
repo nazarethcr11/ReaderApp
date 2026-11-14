@@ -32,6 +32,8 @@ class Preferencias extends Table {
   Set<Column<Object>> get primaryKey => {clave};
 }
 
+/// Estado de lectura que elige el usuario. Un libro también puede no tener
+/// ninguno (null): así llegan los libros nuevos.
 enum EstadoLectura {
   porLeer('Por leer'),
   leyendo('Leyendo'),
@@ -41,6 +43,10 @@ enum EstadoLectura {
 
   final String etiqueta;
 }
+
+/// Texto para mostrar un estado, incluido "sin estado".
+String etiquetaEstado(EstadoLectura? estado) =>
+    estado?.etiqueta ?? 'Sin estado';
 
 /// Libros encontrados por el escáner.
 @DataClassName('Libro')
@@ -95,9 +101,27 @@ class Libros extends Table {
   /// globales.
   TextColumn get ajustesPropios => text().nullable()();
 
-  TextColumn get estado => textEnum<EstadoLectura>().withDefault(
-    Constant(EstadoLectura.porLeer.name),
-  )();
+  /// Null: sin estado (los libros recién encontrados). Los cambios pasan por
+  /// `ServicioEstadoLectura`, que mantiene los períodos de lectura.
+  TextColumn get estado => textEnum<EstadoLectura>().nullable()();
+
+  /// Valoración de 1 a 5 en pasos de 0,25 (los pasos los valida el
+  /// servicio); null si no tiene.
+  RealColumn get puntaje =>
+      // ignore: recursive_getters, así se refiere drift a la propia columna.
+      real().nullable().check(puntaje.isBetweenValues(1, 5))();
+
+  /// Datos que el usuario corrige a mano. Tienen prioridad sobre los
+  /// leídos del archivo (ver `LibroVisible`); el escáner nunca los toca.
+  TextColumn get tituloPersonalizado => text().nullable()();
+
+  TextColumn get autorPersonalizado => text().nullable()();
+
+  TextColumn get rutaPortadaPersonalizada => text().nullable()();
+
+  IntColumn get numeroPaginas => integer().nullable()();
+
+  TextColumn get isbn => text().nullable()();
 
   BoolColumn get favorito => boolean().withDefault(const Constant(false))();
 
@@ -199,6 +223,88 @@ class SesionesLectura extends Table {
   IntColumn get unidades => integer()();
 }
 
+/// Cada vez que se lee un libro de principio a fin (o se deja): desde que
+/// pasa a "Leyendo" hasta que se termina. Un libro releído tiene varios.
+@DataClassName('PeriodoLectura')
+@TableIndex(name: 'periodos_lectura_libro', columns: {#libroId})
+// Como mucho un período abierto por libro, garantizado por SQLite.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX periodos_lectura_abierto '
+  'ON periodos_lectura (libro_id) WHERE fin IS NULL',
+)
+class PeriodosLectura extends Table {
+  @override
+  String get tableName => 'periodos_lectura';
+
+  IntColumn get id => integer().autoIncrement()();
+
+  IntColumn get libroId =>
+      integer().references(Libros, #id, onDelete: KeyAction.cascade)();
+
+  DateTimeColumn get inicio => dateTime()();
+
+  /// Null mientras se está leyendo.
+  DateTimeColumn get fin =>
+      // ignore: recursive_getters, así se refiere drift a la propia columna.
+      dateTime().nullable().check(fin.isBiggerOrEqual(inicio))();
+
+  BoolColumn get esRelectura => boolean().withDefault(const Constant(false))();
+
+  TextColumn get nota => text().nullable()();
+}
+
+/// De dónde salió una categoría.
+enum OrigenCategoria { manual, openlibrary, googlebooks }
+
+/// Géneros o temas de los libros.
+@DataClassName('Categoria')
+class Categorias extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Tal como se muestra.
+  TextColumn get nombre => text()();
+
+  /// Nombre normalizado (`claveCategoria`) que hace únicas las categorías
+  /// sin distinguir mayúsculas. Se calcula en Dart porque `NOCASE` de SQLite
+  /// solo entiende ASCII ("Ética" y "ética" serían distintas).
+  TextColumn get clave => text().unique()();
+
+  TextColumn get origen => textEnum<OrigenCategoria>().withDefault(
+    Constant(OrigenCategoria.manual.name),
+  )();
+}
+
+@DataClassName('LibroEnCategoria')
+class LibrosCategorias extends Table {
+  @override
+  String get tableName => 'libros_categorias';
+
+  IntColumn get libroId =>
+      integer().references(Libros, #id, onDelete: KeyAction.cascade)();
+
+  IntColumn get categoriaId =>
+      integer().references(Categorias, #id, onDelete: KeyAction.cascade)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {libroId, categoriaId};
+}
+
+/// Cuántos libros quiere terminar el usuario cada año.
+@DataClassName('MetaLectura')
+class MetasLectura extends Table {
+  @override
+  String get tableName => 'metas_lectura';
+
+  /// Año natural (Dart no admite la ñ en los nombres).
+  IntColumn get anio => integer()();
+
+  // ignore: recursive_getters, así se refiere drift a la propia columna.
+  IntColumn get meta => integer().check(meta.isBiggerThanValue(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {anio};
+}
+
 /// Base de datos local de MiLector.
 ///
 /// Tras cambiar las tablas hay que regenerar el código con
@@ -214,6 +320,10 @@ class SesionesLectura extends Table {
     Anotaciones,
     SesionesLectura,
     ProgresoLectura,
+    PeriodosLectura,
+    Categorias,
+    LibrosCategorias,
+    MetasLectura,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -222,7 +332,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.ejecutor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -245,7 +355,7 @@ class AppDatabase extends _$AppDatabase {
         await _hastaV4(desde);
         desde = 4;
       }
-      await stepByStep(from4To5: _de4a5)(m, desde, hasta);
+      await stepByStep(from4To5: _de4a5, from5To6: _de5a6)(m, desde, hasta);
     },
     beforeOpen: (detalles) async {
       // Necesario para que funcione el borrado en cascada.
@@ -308,5 +418,53 @@ class AppDatabase extends _$AppDatabase {
     ]) {
       await m.createIndex(indice);
     }
+  }
+
+  /// v6: puntaje y datos personalizados, `estado` admite "sin estado",
+  /// períodos de lectura, categorías y metas anuales.
+  Future<void> _de5a6(Migrator m, Schema6 esquema) async {
+    final libros = esquema.libros;
+    // Reconstruye `libros` (cambia la nulabilidad de `estado`); copia los
+    // estados tal cual y vuelve a crear sus índices.
+    await m.alterTable(
+      TableMigration(
+        libros,
+        newColumns: [
+          libros.puntaje,
+          libros.tituloPersonalizado,
+          libros.autorPersonalizado,
+          libros.rutaPortadaPersonalizada,
+          libros.numeroPaginas,
+          libros.isbn,
+        ],
+      ),
+    );
+    await m.createTable(esquema.periodosLectura);
+    await m.createIndex(esquema.periodosLecturaLibro);
+    await m.createIndex(esquema.periodosLecturaAbierto);
+    await m.createTable(esquema.categorias);
+    await m.createTable(esquema.librosCategorias);
+    await m.createTable(esquema.metasLectura);
+
+    // Períodos deducidos del historial. No se inventan fechas: un libro sin
+    // datos se queda sin período.
+    // "Leyendo": abierto desde la primera sesión o, si no hay, desde la
+    // última apertura.
+    await customStatement(
+      'INSERT INTO periodos_lectura (libro_id, inicio, fin, es_relectura) '
+      'SELECT id, inicio, NULL, 0 FROM ('
+      '  SELECT l.id, COALESCE('
+      '    (SELECT MIN(s.inicio) FROM sesiones_lectura s '
+      '     WHERE s.libro_id = l.id), l.ultima_lectura) AS inicio '
+      "  FROM libros l WHERE l.estado = 'leyendo'"
+      ') WHERE inicio IS NOT NULL',
+    );
+    // "Terminado" con sesiones: de la primera sesión al final de la última.
+    await customStatement(
+      'INSERT INTO periodos_lectura (libro_id, inicio, fin, es_relectura) '
+      'SELECT s.libro_id, MIN(s.inicio), MAX(s.inicio + s.segundos), 0 '
+      'FROM sesiones_lectura s JOIN libros l ON l.id = s.libro_id '
+      "WHERE l.estado = 'terminado' GROUP BY s.libro_id",
+    );
   }
 }

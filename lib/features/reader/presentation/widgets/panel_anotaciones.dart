@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/libro_visible.dart';
 import '../../../../core/storage/plataforma_android.dart';
 import '../../../../core/utils/formato.dart';
 import '../../data/anotaciones_repository.dart';
@@ -122,8 +123,8 @@ class _Anotaciones extends ConsumerWidget {
   }) async {
     final mensajes = ScaffoldMessenger.of(context);
     final texto = exportarAnotaciones(
-      titulo: libro.titulo,
-      autor: libro.autor,
+      titulo: libro.tituloVisible,
+      autor: libro.autorVisible,
       anotaciones: anotaciones,
       markdown: markdown,
     );
@@ -132,7 +133,10 @@ class _Anotaciones extends ConsumerWidget {
       final carpeta = Directory('${info.raices.first}/Documents/MiLector');
       await carpeta.create(recursive: true);
       // Sin caracteres que Android no admite en nombres de archivo.
-      final nombre = libro.titulo.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+      final nombre = libro.tituloVisible.replaceAll(
+        RegExp(r'[\\/:*?"<>|]'),
+        '_',
+      );
       final archivo = File(
         '${carpeta.path}/$nombre - notas.${markdown ? 'md' : 'txt'}',
       );

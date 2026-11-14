@@ -11,6 +11,7 @@ import '../../library/data/config_escaneo.dart';
 import '../../library/data/escaner/modelos_escaneo.dart';
 import '../../library/data/servicio_escaneo.dart';
 import '../../reader/data/preferencias_lector.dart';
+import '../../seguimiento/data/preferencias_seguimiento.dart';
 import 'modo_tema_provider.dart';
 
 /// Pestaña Ajustes: apariencia y acceso al almacenamiento.
@@ -38,6 +39,8 @@ class AjustesScreen extends ConsumerWidget {
     final quitados = ref.watch(numQuitadosProvider).value ?? 0;
     final noDisponibles = ref.watch(noDisponiblesProvider).value?.length ?? 0;
     final teclasVolumen = ref.watch(teclasVolumenProvider).value ?? true;
+    final leyendoAlAbrir =
+        ref.watch(marcarLeyendoAlAbrirProvider).value ?? true;
     void cambiarConfig(ConfigEscaneo nueva) =>
         ref.read(configEscaneoProvider.notifier).cambiar(nueva);
 
@@ -172,6 +175,15 @@ class AjustesScreen extends ConsumerWidget {
             value: teclasVolumen,
             onChanged: (v) =>
                 ref.read(teclasVolumenProvider.notifier).cambiar(v),
+          ),
+          SwitchListTile(
+            title: const Text('Marcar como leyendo al abrir'),
+            subtitle: const Text(
+              'Abrir un libro por leer o sin estado lo pasa a «Leyendo»',
+            ),
+            value: leyendoAlAbrir,
+            onChanged: (v) =>
+                ref.read(marcarLeyendoAlAbrirProvider.notifier).cambiar(v),
           ),
           ListTile(
             leading: const Icon(Icons.insights_outlined),

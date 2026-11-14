@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/libro_visible.dart';
 import '../../../core/database/preferencias_repository.dart';
 import '../../../core/formats/formato_libro.dart';
 import '../../../core/utils/formato.dart';
@@ -213,7 +214,7 @@ ContenidoBiblioteca calcularContenido(
     }
     if (busqueda.isEmpty) return true;
     return normalizarBusqueda(
-      '${libro.titulo} ${libro.autor ?? ''} ${libro.nombreArchivo}',
+      '${libro.tituloVisible} ${libro.autorVisible ?? ''} ${libro.nombreArchivo}',
     ).contains(busqueda);
   }
 
@@ -223,7 +224,7 @@ ContenidoBiblioteca calcularContenido(
   if (filtro.seccion.agrupada) {
     final porCarpeta = filtro.seccion == SeccionBiblioteca.porCarpeta;
     String clave(Libro l) =>
-        porCarpeta ? l.carpeta : (l.autor ?? autorDesconocido);
+        porCarpeta ? l.carpeta : (l.autorVisible ?? autorDesconocido);
 
     if (filtro.grupo == null) {
       final totales = <String, int>{};
@@ -265,12 +266,13 @@ int _comparar(String a, String b) =>
     normalizarBusqueda(a).compareTo(normalizarBusqueda(b));
 
 Comparator<Libro> _comparador(OrdenBiblioteca orden) {
-  int porTitulo(Libro a, Libro b) => _comparar(a.titulo, b.titulo);
+  int porTitulo(Libro a, Libro b) =>
+      _comparar(a.tituloVisible, b.tituloVisible);
   return switch (orden) {
     OrdenBiblioteca.nombre => porTitulo,
     // Los libros sin autor van al final.
     OrdenBiblioteca.autor => (a, b) {
-      final autorA = a.autor, autorB = b.autor;
+      final autorA = a.autorVisible, autorB = b.autorVisible;
       if (autorA == null || autorB == null) {
         if (autorA == autorB) return porTitulo(a, b);
         return autorA == null ? 1 : -1;
