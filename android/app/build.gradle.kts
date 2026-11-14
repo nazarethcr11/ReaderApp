@@ -49,3 +49,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // FileProvider, para compartir un libro con otras apps.
+    implementation("androidx.core:core:1.13.1")
+}

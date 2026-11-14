@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/library/presentation/biblioteca_screen.dart';
 import '../../features/library/presentation/coleccion_screen.dart';
+import '../../features/library/presentation/detalle/detalle_libro_screen.dart';
 import '../../features/library/presentation/colecciones_screen.dart';
 import '../../features/library/presentation/no_disponibles_screen.dart';
 import '../../features/library/presentation/recientes_screen.dart';
@@ -79,6 +80,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         // Un id no numérico se trata como libro inexistente (-1).
         builder: (context, state) => LectorScreen(
           libroId: int.tryParse(state.pathParameters['id']!) ?? -1,
+        ),
+      ),
+      GoRoute(
+        path: Rutas.libroPatron,
+        builder: (context, state) => DetalleLibroScreen(
+          libroId: int.tryParse(state.pathParameters['id']!) ?? -1,
+          desdeLector: state.uri.queryParameters['desde'] == 'lector',
         ),
       ),
       StatefulShellRoute.indexedStack(

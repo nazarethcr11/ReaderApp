@@ -12,6 +12,7 @@ import 'config_escaneo.dart';
 import 'escaner/escaner_isolate.dart';
 import 'escaner/extractor_metadatos.dart';
 import 'escaner/modelos_escaneo.dart';
+import 'portadas_propias.dart';
 
 /// Estado del escaneo que muestra la interfaz.
 class EstadoEscaneo {
@@ -123,6 +124,12 @@ class Escaneo extends Notifier<EstadoEscaneo> {
       );
       await _generarPortadasPdf(repositorio, directorioPortadas);
       await _limpiarPortadas(repositorio, directorioPortadas);
+      // También las elegidas por el usuario que ya no usa ningún libro
+      // (cambiadas o restauradas a la original).
+      await _limpiarPortadas(
+        repositorio,
+        '${almacenamiento.directorioDatos}/${PortadasPropias.carpeta}',
+      );
       state = EstadoEscaneo(
         resumen:
             'Escaneo completado: ${fin.librosEncontrados} libros, '

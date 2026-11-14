@@ -14,6 +14,12 @@ abstract final class Rutas {
   /// Libros cuyo archivo ya no se encuentra (subruta de [ajustes]).
   static const noDisponibles = '$ajustes/no-disponibles';
 
+  /// Ficha de un libro: portada, datos, seguimiento y acciones. Con
+  /// [desdeLector] "Abrir" vuelve al lector en vez de abrir otro.
+  static const libroPatron = '/libro/:id';
+  static String libro(int libroId, {bool desdeLector = false}) =>
+      '/libro/$libroId${desdeLector ? '?desde=lector' : ''}';
+
   /// Lector de un libro de la biblioteca.
   static const lectorPatron = '/reader/:id';
   static String lector(int libroId) => '/reader/$libroId';

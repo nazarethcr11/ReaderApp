@@ -13,6 +13,8 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.view.KeyEvent
 import android.view.WindowManager
+import android.webkit.MimeTypeMap
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -70,6 +72,9 @@ class MainActivity : FlutterActivity() {
                     accionTexto(llamada.argument<String>("tipo"), llamada.argument<String>("texto"))
                 )
                 "elegirFuente" -> elegirFuente(resultado)
+                "compartirArchivo" -> resultado.success(
+                    compartirArchivo(llamada.argument<String>("ruta"))
+                )
                 "infoAlmacenamiento" -> resultado.success(infoAlmacenamiento())
                 "capturarVolumen" -> {
                     capturarVolumen = llamada.arguments as? Boolean ?: false
@@ -266,6 +271,32 @@ class MainActivity : FlutterActivity() {
         return try {
             startActivity(intent)
             true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    /**
+     * Envía un libro a otra app (correo, mensajería, Drive…) con una URI de
+     * FileProvider y permiso de lectura temporal (ver rutas_compartidas.xml).
+     */
+    private fun compartirArchivo(ruta: String?): Boolean {
+        if (ruta.isNullOrBlank()) return false
+        val archivo = File(ruta)
+        if (!archivo.isFile) return false
+        return try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.archivos", archivo)
+            val tipo = MimeTypeMap.getSingleton()
+                .getMimeTypeFromExtension(archivo.extension.lowercase())
+                ?: "application/octet-stream"
+            val enviar = Intent(Intent.ACTION_SEND)
+                .setType(tipo)
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(Intent.createChooser(enviar, null))
+            true
+        } catch (e: IllegalArgumentException) {
+            false // Ruta fuera de las que admite el FileProvider.
         } catch (e: ActivityNotFoundException) {
             false
         }

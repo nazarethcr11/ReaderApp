@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Archivos que MainActivity.compartirArchivo puede dar a otras apps con
+     FileProvider. Los libros pueden estar en cualquier parte del
+     almacenamiento (también en una tarjeta SD), por eso se parte de la raíz. -->
+<paths>
+    <root-path name="raiz" path="." />
+</paths>

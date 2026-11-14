@@ -106,6 +106,12 @@ class PlataformaAndroid {
   /// Lanza [PlatformException] si el archivo no es una fuente.
   Future<String?> elegirFuente() => _canal.invokeMethod<String>('elegirFuente');
 
+  /// Abre el menú del sistema para enviar el archivo [ruta] a otra app.
+  /// Devuelve false si no se pudo (archivo inexistente o ninguna app).
+  Future<bool> compartirArchivo(String ruta) async =>
+      await _canal.invokeMethod<bool>('compartirArchivo', {'ruta': ruta}) ??
+      false;
+
   Future<void> _alRecibirLlamada(MethodCall llamada) async {
     switch (llamada.method) {
       case 'archivoRecibido':

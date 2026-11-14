@@ -152,7 +152,54 @@ class ServicioEstadoLectura {
       LibrosCompanion(puntaje: Value(puntaje)),
     );
   }
+
+  /// Estado, puntaje y períodos actuales del libro, para poder deshacer un
+  /// cambio de estado con [restaurar].
+  Future<InstantaneaEstado> instantanea(int libroId) {
+    return _db.transaction(() async {
+      final libro = await (_db.select(
+        _db.libros,
+      )..where((l) => l.id.equals(libroId))).getSingle();
+      final periodos = await (_db.select(
+        _db.periodosLectura,
+      )..where((p) => p.libroId.equals(libroId))).get();
+      return (
+        libroId: libroId,
+        estado: libro.estado,
+        puntaje: libro.puntaje,
+        periodos: periodos,
+      );
+    });
+  }
+
+  /// Deja el libro exactamente como estaba en [instantanea]: estado,
+  /// puntaje y períodos (con sus mismos ids).
+  Future<void> restaurar(InstantaneaEstado instantanea) {
+    final id = instantanea.libroId;
+    return _db.transaction(() async {
+      await (_db.update(_db.libros)..where((l) => l.id.equals(id))).write(
+        LibrosCompanion(
+          estado: Value(instantanea.estado),
+          puntaje: Value(instantanea.puntaje),
+        ),
+      );
+      await (_db.delete(
+        _db.periodosLectura,
+      )..where((p) => p.libroId.equals(id))).go();
+      for (final periodo in instantanea.periodos) {
+        await _db.into(_db.periodosLectura).insert(periodo);
+      }
+    });
+  }
 }
+
+/// Lo necesario para deshacer un cambio de estado.
+typedef InstantaneaEstado = ({
+  int libroId,
+  EstadoLectura? estado,
+  double? puntaje,
+  List<PeriodoLectura> periodos,
+});
 
 final servicioEstadoLecturaProvider = Provider<ServicioEstadoLectura>(
   (ref) => ServicioEstadoLectura(ref.watch(appDatabaseProvider)),

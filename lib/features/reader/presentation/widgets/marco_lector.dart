@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/libro_visible.dart';
+import '../../../../core/router/rutas.dart';
 import '../../../../core/storage/plataforma_android.dart';
 import '../../../../core/widgets/dialogos_seguimiento.dart';
 import '../../../seguimiento/data/estadisticas_repository.dart';
@@ -431,11 +433,24 @@ class _MarcoLectorState extends ConsumerState<MarcoLector>
         children: [
           const BackButton(),
           Expanded(
-            child: Text(
-              widget.libro.tituloVisible,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium,
+            // Tocar el título abre la ficha del libro.
+            child: Tooltip(
+              message: 'Información del libro',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => context.push(
+                  Rutas.libro(widget.libro.id, desdeLector: true),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    widget.libro.tituloVisible,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ),
             ),
           ),
           IconButton(

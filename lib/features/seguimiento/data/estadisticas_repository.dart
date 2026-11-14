@@ -101,6 +101,15 @@ class EstadisticasRepository {
     ]);
   }
 
+  /// Segundos leídos en total de un libro (suma de sus sesiones).
+  Stream<int> observarSegundosDeLibro(int libroId) {
+    final total = _db.sesionesLectura.segundos.sum();
+    final consulta = _db.selectOnly(_db.sesionesLectura)
+      ..addColumns([total])
+      ..where(_db.sesionesLectura.libroId.equals(libroId));
+    return consulta.watchSingle().map((fila) => fila.read(total) ?? 0);
+  }
+
   /// Resumen que se recalcula cada vez que cambian las sesiones o los
   /// libros. [hoy] se puede fijar en las pruebas.
   Stream<ResumenEstadisticas> observarResumen({DateTime? hoy}) {
@@ -159,6 +168,13 @@ class EstadisticasRepository {
 
 final estadisticasRepositoryProvider = Provider<EstadisticasRepository>(
   (ref) => EstadisticasRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// Tiempo total de lectura de un libro, en segundos.
+final segundosDeLibroProvider = StreamProvider.family<int, int>(
+  (ref, libroId) => ref
+      .watch(estadisticasRepositoryProvider)
+      .observarSegundosDeLibro(libroId),
 );
 
 /// Resumen de las estadísticas, al día.

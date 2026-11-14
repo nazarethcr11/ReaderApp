@@ -124,6 +124,14 @@ class PeriodosRepository {
     )..where((p) => p.id.equals(id))).go();
   }
 
+  /// Vuelve a poner un período borrado tal como era (mismo id), para
+  /// deshacer [eliminar].
+  Future<void> reponer(PeriodoLectura periodo) {
+    return _db
+        .into(_db.periodosLectura)
+        .insert(periodo, mode: InsertMode.insertOrReplace);
+  }
+
   static String? _limpiar(String? texto) {
     final limpio = texto?.trim();
     return limpio == null || limpio.isEmpty ? null : limpio;

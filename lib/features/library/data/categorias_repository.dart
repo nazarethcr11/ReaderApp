@@ -94,3 +94,8 @@ final categoriasRepositoryProvider = Provider<CategoriasRepository>(
 final categoriasProvider = StreamProvider<List<Categoria>>(
   (ref) => ref.watch(categoriasRepositoryProvider).observar(),
 );
+
+final categoriasDeLibroProvider = StreamProvider.family<List<Categoria>, int>(
+  (ref, libroId) =>
+      ref.watch(categoriasRepositoryProvider).observarDeLibro(libroId),
+);
