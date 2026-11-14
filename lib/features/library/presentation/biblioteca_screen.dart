@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/storage/acceso_almacenamiento.dart';
 import '../../../core/widgets/estado_vacio.dart';
 import '../data/biblioteca_repository.dart';
+import '../data/en_linea/datos_en_linea.dart';
 import '../data/servicio_escaneo.dart';
 import '../domain/consulta_biblioteca.dart';
 import 'filtro_biblioteca.dart';
@@ -30,7 +31,10 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(escaneoProvider.notifier).escanearAlEntrar();
+      if (!mounted) return;
+      ref.read(escaneoProvider.notifier).escanearAlEntrar();
+      // Categorías en segundo plano (solo si está activado en Ajustes).
+      ref.read(autocompletadoCategoriasProvider.notifier).ejecutar();
     });
   }
 
@@ -59,6 +63,10 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(texto)));
+      }
+      // Tras un escaneo puede haber libros nuevos sin categorías.
+      if (antes?.enCurso == true && !ahora.enCurso && ahora.error == null) {
+        ref.read(autocompletadoCategoriasProvider.notifier).ejecutar();
       }
     });
     // Si el permiso se concede con la biblioteca ya abierta, se escanea.

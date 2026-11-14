@@ -16,12 +16,26 @@ class PortadasPropias {
 
   final Future<String> Function() _directorioDatos;
 
+  /// Prefijo de las descargadas de internet: se pueden sustituir por otra
+  /// de internet; las elegidas a mano, no.
+  static const _prefijoInternet = 'web_';
+
+  /// Si [ruta] es una portada descargada (no elegida a mano).
+  static bool esDeInternet(String ruta) =>
+      ruta.split(RegExp(r'[/\\]')).last.startsWith(_prefijoInternet);
+
   /// Guarda [jpeg] como portada del libro [libroId] y devuelve su ruta.
-  Future<String> guardar(int libroId, Uint8List jpeg) async {
+  Future<String> guardar(
+    int libroId,
+    Uint8List jpeg, {
+    bool deInternet = false,
+  }) async {
     final directorio = Directory('${await _directorioDatos()}/$carpeta');
     await directorio.create(recursive: true);
+    final prefijo = deInternet ? _prefijoInternet : '';
     final archivo = File(
-      '${directorio.path}/${libroId}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+      '${directorio.path}/$prefijo${libroId}_'
+      '${DateTime.now().millisecondsSinceEpoch}.jpg',
     );
     await archivo.writeAsBytes(jpeg, flush: true);
     return archivo.path;

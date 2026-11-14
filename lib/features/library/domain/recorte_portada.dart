@@ -40,6 +40,26 @@ Future<Uint8List> recortarPortadaEnSegundoPlano(
   return Isolate.run(() => recortarPortada(original, area));
 }
 
+/// Una portada descargada, reducida a [altoMaximo] px de alto y en JPEG.
+/// Lanza [FormatException] si no es una imagen.
+Uint8List reducirPortada(Uint8List original, {int altoMaximo = 900}) {
+  final imagen = img.decodeImage(original);
+  if (imagen == null) {
+    throw const FormatException('No se reconoce el formato de la imagen.');
+  }
+  return recortarPortada(original, (
+    x: 0,
+    y: 0,
+    ancho: imagen.width,
+    alto: imagen.height,
+  ), altoMaximo: altoMaximo);
+}
+
+/// [reducirPortada] en otro isolate (ver [recortarPortadaEnSegundoPlano]).
+Future<Uint8List> reducirPortadaEnSegundoPlano(Uint8List original) {
+  return Isolate.run(() => reducirPortada(original));
+}
+
 /// Recorta [original] (JPEG, PNG, WebP…) a [area], respetando su
 /// orientación EXIF, y lo reduce a [altoMaximo] píxeles de alto como mucho.
 /// Devuelve un JPEG. Lanza [FormatException] si no se puede decodificar.

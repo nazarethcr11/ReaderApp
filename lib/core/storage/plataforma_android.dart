@@ -106,6 +106,16 @@ class PlataformaAndroid {
   /// Lanza [PlatformException] si el archivo no es una fuente.
   Future<String?> elegirFuente() => _canal.invokeMethod<String>('elegirFuente');
 
+  /// Si hay conexión a internet y si es por Wi-Fi (o cualquier red sin
+  /// límite de datos).
+  Future<({bool conectada, bool wifi})> estadoRed() async {
+    final mapa = await _canal.invokeMapMethod<String, bool>('estadoRed');
+    return (
+      conectada: mapa?['conectada'] ?? false,
+      wifi: mapa?['wifi'] ?? false,
+    );
+  }
+
   /// Abre el menú del sistema para enviar el archivo [ruta] a otra app.
   /// Devuelve false si no se pudo (archivo inexistente o ninguna app).
   Future<bool> compartirArchivo(String ruta) async =>

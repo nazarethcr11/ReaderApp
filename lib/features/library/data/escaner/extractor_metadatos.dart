@@ -10,6 +10,7 @@ import 'package:xml/xml.dart';
 import '../../../../core/formats/detector_formato.dart';
 import '../../../../core/formats/formato_libro.dart';
 import '../../../../core/formats/mobi.dart';
+import '../../domain/candidatos.dart';
 
 /// Título, autor y portada original de un libro. Cualquier campo puede faltar.
 class MetadatosLibro {
@@ -302,23 +303,96 @@ abstract final class ExtractorMetadatos {
 
   /// Solo título y autor: la portada se genera aparte con el motor de PDF.
   static MetadatosLibro _pdf(String ruta, int tamano) {
-    final String contenido;
+    final (titulo, autor) = infoPdf(_leerPdf(ruta, tamano));
+    return MetadatosLibro(titulo: titulo, autor: autor);
+  }
+
+  /// El PDF entero si es pequeño; si no, el principio y el final, donde
+  /// suelen estar el diccionario de información, el XMP y el trailer.
+  static String _leerPdf(String ruta, int tamano) {
     final archivo = File(ruta).openSync();
     try {
       if (tamano <= _limitePdfCompleto) {
-        contenido = latin1.decode(archivo.readSync(tamano));
-      } else {
-        // En PDF grandes basta el principio y el final, donde suelen estar
-        // el diccionario de información y el trailer.
-        final cabeza = latin1.decode(archivo.readSync(_trozoPdf));
-        archivo.setPositionSync(tamano - _trozoPdf);
-        contenido = '$cabeza\n${latin1.decode(archivo.readSync(_trozoPdf))}';
+        return latin1.decode(archivo.readSync(tamano));
       }
+      final cabeza = latin1.decode(archivo.readSync(_trozoPdf));
+      archivo.setPositionSync(tamano - _trozoPdf);
+      return '$cabeza\n${latin1.decode(archivo.readSync(_trozoPdf))}';
     } finally {
       archivo.closeSync();
     }
-    final (titulo, autor) = infoPdf(contenido);
-    return MetadatosLibro(titulo: titulo, autor: autor);
+  }
+
+  // ---------------------------------------------------------------- ISBN
+
+  /// ISBN según los metadatos del archivo: en EPUB, `dc:identifier`; en
+  /// PDF, un "ISBN …" del diccionario de información o del XMP (si no están
+  /// comprimidos). Null si no hay. Nunca lanza.
+  static String? isbn(String ruta, FormatoLibro formato) {
+    try {
+      return switch (formato) {
+        FormatoLibro.epub => _isbnEpub(ruta),
+        FormatoLibro.pdf => _isbnPdf(ruta),
+        _ => null,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static String? _isbnEpub(String ruta) {
+    final entrada = InputFileStream(ruta);
+    try {
+      final zip = ZipDecoder().decodeStream(entrada);
+      final contenedor = _textoDe(zip, 'META-INF/container.xml');
+      if (contenedor == null) return null;
+      final rutaOpf = _primero(
+        XmlDocument.parse(contenedor).descendantElements,
+        (e) => e.localName == 'rootfile',
+      )?.getAttribute('full-path');
+      if (rutaOpf == null) return null;
+      final opf = _textoDe(zip, rutaOpf);
+      if (opf == null) return null;
+
+      final identificadores = XmlDocument.parse(opf).descendantElements
+          .where((e) => e.localName == 'identifier' || e.localName == 'source')
+          .toList();
+      // Primero los que dicen ser ISBN (opf:scheme="ISBN", "urn:isbn:…").
+      for (final e in identificadores) {
+        final esquema = e.attributes
+            .where((a) => a.localName == 'scheme')
+            .map((a) => a.value)
+            .join();
+        final marcado = '$esquema ${e.innerText}'.toLowerCase().contains(
+          'isbn',
+        );
+        if (marcado) {
+          if (buscarIsbn(e.innerText) case final isbn?) return isbn;
+        }
+      }
+      // Después, los que solo son números (no un UUID que por azar cuadre).
+      for (final e in identificadores) {
+        final texto = e.innerText.trim();
+        if (RegExp(r'^[\dXx\s-]+$').hasMatch(texto)) {
+          if (normalizarIsbn(texto) case final isbn?) return isbn;
+        }
+      }
+      return null;
+    } finally {
+      entrada.closeSync();
+    }
+  }
+
+  static String? _isbnPdf(String ruta) {
+    final contenido = _leerPdf(ruta, File(ruta).lengthSync());
+    final menciones = RegExp(
+      r'isbn(?:-1[03])?[\s:=>]*\(?([0-9Xx][0-9Xx\s-]{8,20})',
+      caseSensitive: false,
+    ).allMatches(contenido);
+    for (final mencion in menciones) {
+      if (buscarIsbn(mencion.group(1)!) case final isbn?) return isbn;
+    }
+    return null;
   }
 
   /// Lee `/Title` y `/Author` del diccionario de información de un PDF.

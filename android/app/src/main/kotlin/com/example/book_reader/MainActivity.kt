@@ -5,6 +5,8 @@ import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -72,6 +74,7 @@ class MainActivity : FlutterActivity() {
                     accionTexto(llamada.argument<String>("tipo"), llamada.argument<String>("texto"))
                 )
                 "elegirFuente" -> elegirFuente(resultado)
+                "estadoRed" -> resultado.success(estadoRed())
                 "compartirArchivo" -> resultado.success(
                     compartirArchivo(llamada.argument<String>("ruta"))
                 )
@@ -274,6 +277,21 @@ class MainActivity : FlutterActivity() {
         } catch (e: ActivityNotFoundException) {
             false
         }
+    }
+
+    /**
+     * Hay internet y si es por Wi-Fi o Ethernet (o una red sin límite de
+     * datos): el autocompletado de categorías puede limitarse a eso.
+     */
+    private fun estadoRed(): Map<String, Boolean> {
+        val gestor = getSystemService(ConnectivityManager::class.java)
+        val capacidades = gestor?.getNetworkCapabilities(gestor.activeNetwork)
+            ?: return mapOf("conectada" to false, "wifi" to false)
+        val conectada = capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        val wifi = capacidades.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            capacidades.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+            capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        return mapOf("conectada" to conectada, "wifi" to wifi)
     }
 
     /**

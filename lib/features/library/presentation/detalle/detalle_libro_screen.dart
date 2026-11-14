@@ -19,19 +19,30 @@ import '../../data/biblioteca_repository.dart';
 import '../../data/portadas_propias.dart';
 import '../filtro_biblioteca.dart';
 import '../widgets/acciones_libro.dart';
+import '../../data/en_linea/datos_en_linea.dart';
+import 'buscar_datos_screen.dart';
 import 'recorte_portada_screen.dart';
 import 'secciones_detalle.dart';
 import 'selector_puntaje.dart';
 
 /// Busca una portada en internet para [libro] y devuelve la ruta del
-/// archivo guardado, o null si se cancela. Lo aporta el cambio 5; mientras
-/// sea null, la opción aparece desactivada.
+/// archivo guardado, o null si se cancela. Null: la opción "Buscar en
+/// línea" aparece desactivada.
 typedef BuscadorPortadas = Future<String?> Function(
   BuildContext context,
   Libro libro,
 );
 
-final buscadorPortadasProvider = Provider<BuscadorPortadas?>((ref) => null);
+/// Por defecto, la búsqueda en Open Library y Google Books en modo "solo
+/// portada".
+final buscadorPortadasProvider = Provider<BuscadorPortadas?>(
+  (ref) =>
+      (context, libro) => Navigator.of(context).push<String>(
+        MaterialPageRoute(
+          builder: (_) => BuscarDatosScreen(libro: libro, soloPortada: true),
+        ),
+      ),
+);
 
 /// Ficha de un libro: portada, datos editables, seguimiento de lectura,
 /// categorías, información del archivo y acciones. Todo se guarda al
@@ -430,7 +441,28 @@ class _TituloAutor extends ConsumerWidget {
               ),
             ),
           ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.travel_explore),
+          label: const Text('Buscar datos en línea'),
+          onPressed: () => _buscarEnLinea(context),
+        ),
       ],
+    );
+  }
+
+  Future<void> _buscarEnLinea(BuildContext context) async {
+    final mensajes = ScaffoldMessenger.of(context);
+    final resultado = await Navigator.of(context).push<ResultadoAplicar>(
+      MaterialPageRoute(builder: (_) => BuscarDatosScreen(libro: libro)),
+    );
+    if (resultado == null) return;
+    avisarConDeshacer(
+      mensajes,
+      resultado.portadaFallida
+          ? 'Datos aplicados, pero la portada no se pudo descargar'
+          : 'Datos aplicados',
+      resultado.deshacer,
     );
   }
 }

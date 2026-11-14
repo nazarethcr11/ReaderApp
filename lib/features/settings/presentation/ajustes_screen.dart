@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/database/preferencias_repository.dart';
 import '../../../core/router/rutas.dart';
 import '../../../core/storage/acceso_almacenamiento.dart';
 import '../../../core/storage/carpetas_repository.dart';
 import '../../library/data/biblioteca_repository.dart';
 import '../../library/data/config_escaneo.dart';
+import '../../library/data/en_linea/datos_en_linea.dart';
 import '../../library/data/escaner/modelos_escaneo.dart';
 import '../../library/data/servicio_escaneo.dart';
 import '../../reader/data/preferencias_lector.dart';
@@ -41,6 +43,8 @@ class AjustesScreen extends ConsumerWidget {
     final teclasVolumen = ref.watch(teclasVolumenProvider).value ?? true;
     final leyendoAlAbrir =
         ref.watch(marcarLeyendoAlAbrirProvider).value ?? true;
+    final autoCategorias = ref.watch(autoCategoriasProvider).value ?? false;
+    final soloWifi = ref.watch(soloWifiProvider).value ?? true;
     void cambiarConfig(ConfigEscaneo nueva) =>
         ref.read(configEscaneoProvider.notifier).cambiar(nueva);
 
@@ -191,6 +195,33 @@ class AjustesScreen extends ConsumerWidget {
             subtitle: const Text('Tiempo leído por día y por libro'),
             onTap: () => context.push(Rutas.estadisticas),
           ),
+          const _TituloSeccion('Datos en línea'),
+          SwitchListTile(
+            title: const Text('Completar categorías automáticamente'),
+            subtitle: const Text(
+              'Para los libros que estás leyendo o has terminado y no tienen '
+              'categorías. Consulta Open Library y Google Books en segundo '
+              'plano.',
+            ),
+            value: autoCategorias,
+            onChanged: (activo) async {
+              await ref.read(autoCategoriasProvider.notifier).cambiar(activo);
+              if (activo) {
+                await ref
+                    .read(autocompletadoCategoriasProvider.notifier)
+                    .ejecutar();
+              }
+            },
+          ),
+          SwitchListTile(
+            title: const Text('Solo con Wi-Fi'),
+            subtitle: const Text('No gastar datos móviles al completar'),
+            value: soloWifi,
+            onChanged: autoCategorias
+                ? (v) => ref.read(soloWifiProvider.notifier).cambiar(v)
+                : null,
+          ),
+          const _ClaveGoogleBooks(),
           const _TituloSeccion('Carpetas añadidas'),
           ...carpetas.when(
             data: (lista) => [
@@ -220,6 +251,75 @@ class AjustesScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+final _claveGoogleProvider = FutureProvider.autoDispose<String?>(
+  (ref) => ref
+      .watch(preferenciasRepositoryProvider)
+      .leer(ClavesPreferencias.googleBooksClave),
+);
+
+/// Clave opcional de la API de Google Books: sin ella se comparte un límite
+/// de peticiones con todos los que tampoco la usan.
+class _ClaveGoogleBooks extends ConsumerWidget {
+  const _ClaveGoogleBooks();
+
+  Future<void> _editar(
+    BuildContext context,
+    WidgetRef ref,
+    String? actual,
+  ) async {
+    final controlador = TextEditingController(text: actual);
+    final nueva = await showDialog<String>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: const Text('Clave de Google Books'),
+        content: TextField(
+          controller: controlador,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Clave de API',
+            helperText: 'Déjala vacía para usar Google Books sin clave.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogo).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogo).pop(controlador.text.trim()),
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
+    controlador.dispose();
+    if (nueva == null) return;
+    final preferencias = ref.read(preferenciasRepositoryProvider);
+    if (nueva.isEmpty) {
+      await preferencias.borrar(ClavesPreferencias.googleBooksClave);
+    } else {
+      await preferencias.guardar(ClavesPreferencias.googleBooksClave, nueva);
+    }
+    ref.invalidate(_claveGoogleProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final clave = ref.watch(_claveGoogleProvider).value;
+    final tieneClave = clave != null && clave.isNotEmpty;
+    return ListTile(
+      leading: const Icon(Icons.key_outlined),
+      title: const Text('Clave de Google Books (opcional)'),
+      subtitle: Text(
+        tieneClave
+            ? 'Configurada'
+            : 'Sin clave: funciona, con un límite de peticiones compartido',
+      ),
+      onTap: () => _editar(context, ref, clave),
     );
   }
 }

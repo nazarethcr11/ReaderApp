@@ -27,6 +27,14 @@ abstract final class ClavesPreferencias {
 
   /// Lo escribe la migración v7 (ver app_database.dart).
   static const avisoColecciones = claveAvisoColecciones;
+
+  /// Datos en línea (Open Library, Google Books).
+  static const datosAutoCategorias = 'datos_auto_categorias';
+  static const datosSoloWifi = 'datos_solo_wifi';
+  static const googleBooksClave = 'google_books_clave';
+
+  /// Ids (JSON) de libros que el autocompletado ya intentó sin éxito.
+  static const datosIntentados = 'datos_auto_intentados';
 }
 
 /// Lectura y escritura de ajustes clave-valor.
