@@ -19,6 +19,7 @@ class ListaLibros extends ConsumerWidget {
     required this.libros,
     this.vista = VistaBiblioteca.lista,
     this.duplicados = const {},
+    this.pie,
   });
 
   final List<Libro> libros;
@@ -26,6 +27,10 @@ class ListaLibros extends ConsumerWidget {
 
   /// Hashes parciales repetidos, para marcar las copias.
   final Set<String> duplicados;
+
+  /// Información extra bajo el autor de cada libro (por ejemplo, el
+  /// puntaje en Terminados). Null o un resultado null: nada.
+  final Widget? Function(Libro libro)? pie;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,6 +56,7 @@ class ListaLibros extends ConsumerWidget {
         itemBuilder: (context, i) => _TarjetaLibro(
           libro: libros[i],
           duplicado: esDuplicado(libros[i]),
+          pie: pie?.call(libros[i]),
           alTocar: () => abrir(libros[i]),
           alMantener: () => acciones(libros[i]),
         ),
@@ -62,6 +68,7 @@ class ListaLibros extends ConsumerWidget {
       itemBuilder: (context, i) => _FilaLibro(
         libro: libros[i],
         duplicado: esDuplicado(libros[i]),
+        pie: pie?.call(libros[i]),
         alTocar: () => abrir(libros[i]),
         alMantener: () => acciones(libros[i]),
       ),
@@ -75,10 +82,12 @@ class _TarjetaLibro extends StatelessWidget {
     required this.duplicado,
     required this.alTocar,
     required this.alMantener,
+    this.pie,
   });
 
   final Libro libro;
   final bool duplicado;
+  final Widget? pie;
   final VoidCallback alTocar;
   final VoidCallback alMantener;
 
@@ -129,6 +138,7 @@ class _TarjetaLibro extends StatelessWidget {
               color: tema.colorScheme.onSurfaceVariant,
             ),
           ),
+          ?pie,
         ],
       ),
     );
@@ -166,10 +176,12 @@ class _FilaLibro extends ConsumerWidget {
     required this.duplicado,
     required this.alTocar,
     required this.alMantener,
+    this.pie,
   });
 
   final Libro libro;
   final bool duplicado;
+  final Widget? pie;
   final VoidCallback alTocar;
   final VoidCallback alMantener;
 
@@ -219,6 +231,7 @@ class _FilaLibro extends ConsumerWidget {
                     detalle,
                     style: tema.textTheme.labelSmall?.copyWith(color: gris),
                   ),
+                  if (pie case final pie?) ...[const SizedBox(height: 4), pie],
                 ],
               ),
             ),

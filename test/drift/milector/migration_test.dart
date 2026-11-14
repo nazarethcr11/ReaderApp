@@ -10,6 +10,7 @@ import 'generated/schema.dart';
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
+import 'generated/schema_v7.dart' as v7;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -425,5 +426,135 @@ void main() {
         expect(rotas, isEmpty);
       },
     );
+  });
+
+  group('v6 → v7 (nombres de colección únicos sin mayúsculas)', () {
+    const alta = 1762900000;
+
+    v6.LibrosData libro(int id) => v6.LibrosData(
+      id: id,
+      ruta: '/sdcard/Books/$id.epub',
+      carpeta: '/sdcard/Books',
+      nombreArchivo: '$id.epub',
+      formato: 'epub',
+      tamano: 1000,
+      modificadoMs: 1762000000000,
+      titulo: 'Libro $id',
+      portadaPendiente: 0,
+      anadidoEn: alta,
+      estado: 'leyendo',
+      favorito: 0,
+      quitado: 0,
+    );
+
+    Future<void> migrar({
+      required List<v6.ColeccionesData> colecciones,
+      required List<v6.LibrosColeccionesData> enColecciones,
+      required Future<void> Function(v7.DatabaseAtV7 nueva) comprobar,
+    }) {
+      return verificador.testWithDataIntegrity(
+        oldVersion: 6,
+        newVersion: 7,
+        createOld: v6.DatabaseAtV6.new,
+        createNew: v7.DatabaseAtV7.new,
+        openTestedDatabase: AppDatabase.new,
+        createItems: (lote, antigua) {
+          lote
+            ..insertAll(antigua.libros, [libro(1), libro(2), libro(3)])
+            ..insertAll(antigua.colecciones, colecciones)
+            ..insertAll(antigua.librosColecciones, enColecciones)
+            ..insertAll(antigua.preferencias, const [
+              v6.PreferenciasData(clave: 'modo_tema', valor: 'oscuro'),
+            ]);
+        },
+        validateItems: comprobar,
+      );
+    }
+
+    test('los choques se renombran conservando los libros y dejan un '
+        'aviso', () async {
+      await migrar(
+        colecciones: const [
+          v6.ColeccionesData(id: 1, nombre: 'Ciencia', creadaEn: alta),
+          v6.ColeccionesData(id: 2, nombre: 'Arte', creadaEn: alta),
+          v6.ColeccionesData(id: 3, nombre: 'ciencia', creadaEn: alta),
+          v6.ColeccionesData(id: 4, nombre: ' CIENCIA  ', creadaEn: alta),
+          // Ya existe el nombre que tocaría a la tercera "ciencia".
+          v6.ColeccionesData(id: 5, nombre: 'Ciencia (3)', creadaEn: alta),
+        ],
+        enColecciones: const [
+          v6.LibrosColeccionesData(libroId: 1, coleccionId: 1),
+          v6.LibrosColeccionesData(libroId: 2, coleccionId: 3),
+          v6.LibrosColeccionesData(libroId: 3, coleccionId: 4),
+        ],
+        comprobar: (nueva) async {
+          final colecciones = await (nueva.select(
+            nueva.colecciones,
+          )..orderBy([(c) => OrderingTerm.asc(c.id)])).get();
+          expect(
+            [for (final c in colecciones) (c.id, c.nombre, c.clave)],
+            [
+              (1, 'Ciencia', 'ciencia'),
+              (2, 'Arte', 'arte'),
+              (3, 'ciencia (2)', 'ciencia (2)'),
+              (4, 'CIENCIA (4)', 'ciencia (4)'),
+              (5, 'Ciencia (3)', 'ciencia (3)'),
+            ],
+          );
+          expect(colecciones.map((c) => c.creadaEn), everyElement(alta));
+
+          // Cada libro sigue en su colección.
+          final enColecciones = await nueva
+              .select(nueva.librosColecciones)
+              .get();
+          expect(
+            [for (final r in enColecciones) (r.libroId, r.coleccionId)],
+            [(1, 1), (2, 3), (3, 4)],
+          );
+
+          final preferencias = {
+            for (final p in await nueva.select(nueva.preferencias).get())
+              p.clave: p.valor,
+          };
+          expect(preferencias['modo_tema'], 'oscuro');
+          expect(
+            preferencias[claveAvisoColecciones],
+            allOf(
+              contains('«ciencia» → «ciencia (2)»'),
+              contains('« CIENCIA  » → «CIENCIA (4)»'),
+            ),
+          );
+
+          final rotas = await nueva
+              .customSelect('PRAGMA foreign_key_check')
+              .get();
+          expect(rotas, isEmpty);
+        },
+      );
+    });
+
+    test('sin choques no cambia ningún nombre ni avisa', () async {
+      await migrar(
+        colecciones: const [
+          v6.ColeccionesData(id: 1, nombre: 'Novela', creadaEn: alta),
+          v6.ColeccionesData(id: 2, nombre: 'Ética', creadaEn: alta),
+          v6.ColeccionesData(id: 3, nombre: 'Etica', creadaEn: alta),
+        ],
+        enColecciones: const [
+          v6.LibrosColeccionesData(libroId: 1, coleccionId: 1),
+        ],
+        comprobar: (nueva) async {
+          final colecciones = await nueva.select(nueva.colecciones).get();
+          expect(
+            [for (final c in colecciones) (c.nombre, c.clave)],
+            [('Novela', 'novela'), ('Ética', 'ética'), ('Etica', 'etica')],
+          );
+          final aviso = await (nueva.select(
+            nueva.preferencias,
+          )..where((p) => p.clave.equals(claveAvisoColecciones))).get();
+          expect(aviso, isEmpty);
+        },
+      );
+    });
   });
 }

@@ -29,6 +29,9 @@ class _PreferenciasFalsas implements PreferenciasRepository {
   @override
   Future<void> guardarBool(String clave, bool valor) =>
       guardar(clave, valor.toString());
+
+  @override
+  Future<void> borrar(String clave) async => _valores.remove(clave);
 }
 
 class _AccesoConcedido extends AccesoAlmacenamiento {

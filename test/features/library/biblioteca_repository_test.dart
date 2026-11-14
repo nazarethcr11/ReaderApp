@@ -4,8 +4,9 @@ import 'package:book_reader/core/formats/formato_libro.dart';
 import 'package:book_reader/features/library/data/biblioteca_repository.dart';
 import 'package:book_reader/features/library/data/escaner/modelos_escaneo.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/base_de_prueba.dart';
 
 ArchivoEscaneado archivo(String nombre, {int tamano = 100}) {
   return ArchivoEscaneado(
@@ -29,7 +30,8 @@ void main() {
   late BibliotecaRepository repo;
 
   setUp(() async {
-    db = AppDatabase(NativeDatabase.memory());
+    // Con las funciones SQL de la app (las listas ordenan con normalizar).
+    db = baseDePrueba();
     repo = BibliotecaRepository(db);
     await repo.guardarEscaneados([archivo('a.epub'), archivo('b.epub')]);
   });
@@ -67,8 +69,8 @@ void main() {
           ),
         );
     final coleccion = await repo.crearColeccion('Novela');
-    await repo.ponerEnColeccion(id, coleccion, true);
-    return coleccion;
+    await repo.ponerEnColeccion(id, coleccion.id, true);
+    return coleccion.id;
   }
 
   Future<int> filas(TableInfo<Table, Object?> tabla) async =>

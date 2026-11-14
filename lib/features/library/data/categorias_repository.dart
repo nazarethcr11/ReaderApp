@@ -3,12 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/utils/formato.dart';
 
-/// Clave que hace única una categoría: sin espacios sobrantes y en
-/// minúsculas (también las letras acentuadas y la ñ). Los acentos se
-/// conservan: "Etica" y "Ética" son categorías distintas.
-String claveCategoria(String nombre) =>
-    nombre.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+/// Clave que hace única una categoría (ver [claveNombre]).
+String claveCategoria(String nombre) => claveNombre(nombre);
 
 /// Categorías (géneros o temas) y qué libros tiene cada una.
 class CategoriasRepository {

@@ -2,6 +2,8 @@
 // lector. Solo preguntan: quien los llama aplica la respuesta.
 import 'package:material_ui/material_ui.dart';
 
+import 'estrellas_puntaje.dart';
+
 /// "¿Terminaste el libro?" al llegar a la última página. Devuelve true si
 /// el usuario lo marca como terminado.
 Future<bool> preguntarSiTermino(BuildContext context, String titulo) async {
@@ -80,11 +82,7 @@ class _DialogoPuntaje extends StatefulWidget {
 class _DialogoPuntajeState extends State<_DialogoPuntaje> {
   late double _valor = widget.inicial;
 
-  String get _texto {
-    var texto = _valor.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-    texto = texto.replaceAll('.', ',');
-    return texto;
-  }
+  String get _texto => textoPuntaje(_valor);
 
   @override
   Widget build(BuildContext context) {
@@ -104,15 +102,7 @@ class _DialogoPuntajeState extends State<_DialogoPuntaje> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              for (var i = 1; i <= 5; i++)
-                Icon(
-                  _valor >= i
-                      ? Icons.star
-                      : _valor > i - 1
-                      ? Icons.star_half
-                      : Icons.star_border,
-                  color: tema.colorScheme.primary,
-                ),
+              EstrellasPuntaje(puntaje: _valor),
               const SizedBox(width: 12),
               Text(_texto, style: tema.textTheme.titleLarge),
             ],

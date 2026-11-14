@@ -107,6 +107,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Rutas.colecciones,
                 builder: (context, state) => const ColeccionesScreen(),
                 routes: [
+                  // Antes que ':id', que también encajaría.
+                  GoRoute(
+                    path: 'sistema/:tipo',
+                    builder: (context, state) =>
+                        ColeccionScreen.sistemaPorNombre(
+                          state.pathParameters['tipo']!,
+                        ),
+                  ),
                   GoRoute(
                     path: ':id',
                     builder: (context, state) => ColeccionScreen(

@@ -9,11 +9,16 @@ import '../../../core/database/database_provider.dart';
 import '../../../core/database/funciones_sql.dart';
 import '../../../core/formats/formato_libro.dart';
 import '../../../core/utils/formato.dart';
+import '../domain/colecciones_sistema.dart';
 import '../domain/consulta_biblioteca.dart';
 import 'escaner/modelos_escaneo.dart';
 
 /// Colección junto con el número de libros que contiene.
 typedef ColeccionConTotal = ({Coleccion coleccion, int total});
+
+/// Libro de una colección del sistema y, si se terminó, cuándo (fin del
+/// último período de lectura).
+typedef LibroDeColeccion = ({Libro libro, DateTime? terminadoEn});
 
 /// Acceso a los libros y colecciones guardados en la base de datos.
 class BibliotecaRepository {
@@ -466,7 +471,8 @@ class BibliotecaRepository {
           ])
           ..addColumns([total])
           ..groupBy([_db.colecciones.id])
-          ..orderBy([OrderingTerm.asc(_db.colecciones.nombre)]);
+          // Por la clave: sin distinguir mayúsculas.
+          ..orderBy([OrderingTerm.asc(_db.colecciones.clave)]);
     return consulta.watch().map(
       (filas) => [
         for (final fila in filas)
@@ -498,27 +504,84 @@ class BibliotecaRepository {
           )
           // Por el título visible (el personalizado, si lo hay).
           ..orderBy([
-            OrderingTerm.asc(
-              coalesce([_db.libros.tituloPersonalizado, _db.libros.titulo]),
-            ),
+            OrderingTerm.asc(_normalizar(_tituloVisible(_db.libros))),
           ]);
     return consulta.watch().map(
       (filas) => [for (final fila in filas) fila.readTable(_db.libros)],
     );
   }
 
-  /// Crea la colección si no existe y devuelve su id.
-  Future<int> crearColeccion(String nombre) async {
-    await _db
-        .into(_db.colecciones)
-        .insert(
-          ColeccionesCompanion.insert(nombre: nombre),
-          mode: InsertMode.insertOrIgnore,
-        );
-    final coleccion = await (_db.select(
-      _db.colecciones,
-    )..where((c) => c.nombre.equals(nombre))).getSingle();
-    return coleccion.id;
+  /// Libros visibles de una colección del sistema, lo abierto más
+  /// recientemente primero; los nunca abiertos al final, del añadido más
+  /// reciente al más antiguo. [LibroDeColeccion.terminadoEn] es el fin del
+  /// último período de lectura cerrado.
+  Stream<List<LibroDeColeccion>> observarColeccionSistema(
+    ColeccionSistema coleccion,
+  ) {
+    final libros = _db.libros, periodos = _db.periodosLectura;
+    final terminadoEn = periodos.fin.max();
+    final enColeccion = switch (coleccion) {
+      ColeccionSistema.leyendo => libros.estado.equalsValue(
+        EstadoLectura.leyendo,
+      ),
+      ColeccionSistema.porLeer => libros.estado.equalsValue(
+        EstadoLectura.porLeer,
+      ),
+      ColeccionSistema.terminados => libros.estado.equalsValue(
+        EstadoLectura.terminado,
+      ),
+      ColeccionSistema.favoritos => libros.favorito.equals(true),
+    };
+    // El join con los períodos hace además que la consulta se actualice
+    // cuando cambian (al terminar un libro).
+    final consulta =
+        _db.select(libros).join([
+            leftOuterJoin(periodos, periodos.libroId.equalsExp(libros.id)),
+          ])
+          ..addColumns([terminadoEn])
+          ..where(_visible(libros) & enColeccion)
+          ..groupBy([libros.id])
+          ..orderBy([
+            OrderingTerm(
+              expression: libros.ultimaLectura,
+              mode: OrderingMode.desc,
+              nulls: NullsOrder.last,
+            ),
+            OrderingTerm.desc(libros.anadidoEn),
+            OrderingTerm.asc(_normalizar(_tituloVisible(libros))),
+          ]);
+    return consulta.watch().map(
+      (filas) => [
+        for (final fila in filas)
+          (libro: fila.readTable(libros), terminadoEn: fila.read(terminadoEn)),
+      ],
+    );
+  }
+
+  /// Crea la colección y devuelve su id. Si ya hay una con el mismo nombre
+  /// sin contar mayúsculas ni espacios sobrantes, no crea nada y devuelve
+  /// esa (`nueva: false`). Lanza [NombreColeccionReservado] con el nombre
+  /// de una colección del sistema.
+  Future<({int id, String nombre, bool nueva})> crearColeccion(
+    String nombre,
+  ) async {
+    final reservada = ColeccionSistema.conNombre(nombre);
+    if (reservada != null) throw NombreColeccionReservado(reservada);
+
+    final limpio = nombre.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final clave = claveNombre(limpio);
+    return _db.transaction(() async {
+      final existente = await (_db.select(
+        _db.colecciones,
+      )..where((c) => c.clave.equals(clave))).getSingleOrNull();
+      if (existente != null) {
+        return (id: existente.id, nombre: existente.nombre, nueva: false);
+      }
+      final id = await _db
+          .into(_db.colecciones)
+          .insert(ColeccionesCompanion.insert(nombre: limpio, clave: clave));
+      return (id: id, nombre: limpio, nueva: true);
+    });
   }
 
   Future<void> eliminarColeccion(int id) {
@@ -594,6 +657,13 @@ final coleccionesProvider = StreamProvider<List<ColeccionConTotal>>(
 final coleccionProvider = StreamProvider.family<Coleccion?, int>(
   (ref, id) => ref.watch(bibliotecaRepositoryProvider).observarColeccion(id),
 );
+
+final librosDeSistemaProvider =
+    StreamProvider.family<List<LibroDeColeccion>, ColeccionSistema>(
+      (ref, coleccion) => ref
+          .watch(bibliotecaRepositoryProvider)
+          .observarColeccionSistema(coleccion),
+    );
 
 final librosDeColeccionProvider = StreamProvider.family<List<Libro>, int>(
   (ref, id) =>

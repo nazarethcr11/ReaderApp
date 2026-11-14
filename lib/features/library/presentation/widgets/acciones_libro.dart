@@ -9,6 +9,7 @@ import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/dialogos_seguimiento.dart';
 import '../../../seguimiento/domain/servicio_estado_lectura.dart';
 import '../../data/biblioteca_repository.dart';
+import '../../domain/colecciones_sistema.dart';
 import '../filtro_biblioteca.dart';
 
 /// Hoja inferior con las acciones de un libro (pulsación larga).
@@ -317,6 +318,9 @@ class _DialogoColeccionesState extends ConsumerState<_DialogoColecciones> {
   /// Colecciones que contienen el libro. Null mientras se carga.
   Set<int>? _marcadas;
 
+  /// Por qué no se pudo crear la colección escrita.
+  String? _error;
+
   BibliotecaRepository get _repositorio =>
       ref.read(bibliotecaRepositoryProvider);
 
@@ -342,12 +346,18 @@ class _DialogoColeccionesState extends ConsumerState<_DialogoColecciones> {
     });
   }
 
+  /// Si ya existe una con ese nombre (sin contar mayúsculas), la marca.
   Future<void> _crear() async {
     final nombre = _nombreNueva.text.trim();
     if (nombre.isEmpty) return;
-    final id = await _repositorio.crearColeccion(nombre);
-    _nombreNueva.clear();
-    await _alternar(id, true);
+    try {
+      final coleccion = await _repositorio.crearColeccion(nombre);
+      _nombreNueva.clear();
+      setState(() => _error = null);
+      await _alternar(coleccion.id, true);
+    } on NombreColeccionReservado catch (error) {
+      setState(() => _error = error.mensaje);
+    }
   }
 
   @override
@@ -393,6 +403,8 @@ class _DialogoColeccionesState extends ConsumerState<_DialogoColecciones> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: 'Nueva colección',
+                errorText: _error,
+                errorMaxLines: 3,
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.add),
                   tooltip: 'Crear colección',

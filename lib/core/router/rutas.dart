@@ -21,6 +21,10 @@ abstract final class Rutas {
   /// Libros de una colección (subruta de [colecciones]).
   static String coleccion(int coleccionId) => '$colecciones/$coleccionId';
 
+  /// Colección del sistema por el nombre de su valor (`leyendo`,
+  /// `porLeer`…). Va como texto porque `core` no importa de las features.
+  static String coleccionSistema(String tipo) => '$colecciones/sistema/$tipo';
+
   /// Archivo recibido por "Abrir con…". Necesita un `ArchivoRecibido` en `extra`.
   static const archivoRecibido = '/archivo-recibido';
 }

@@ -2000,6 +2000,16 @@ class $ColeccionesTable extends Colecciones
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _claveMeta = const VerificationMeta('clave');
+  @override
+  late final GeneratedColumn<String> clave = GeneratedColumn<String>(
+    'clave',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
   static const VerificationMeta _creadaEnMeta = const VerificationMeta(
     'creadaEn',
   );
@@ -2013,7 +2023,7 @@ class $ColeccionesTable extends Colecciones
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, nombre, creadaEn];
+  List<GeneratedColumn> get $columns => [id, nombre, clave, creadaEn];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2036,6 +2046,14 @@ class $ColeccionesTable extends Colecciones
       );
     } else if (isInserting) {
       context.missing(_nombreMeta);
+    }
+    if (data.containsKey('clave')) {
+      context.handle(
+        _claveMeta,
+        clave.isAcceptableOrUnknown(data['clave']!, _claveMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_claveMeta);
     }
     if (data.containsKey('creada_en')) {
       context.handle(
@@ -2060,6 +2078,10 @@ class $ColeccionesTable extends Colecciones
         DriftSqlType.string,
         data['${effectivePrefix}nombre'],
       )!,
+      clave: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}clave'],
+      )!,
       creadaEn: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}creada_en'],
@@ -2076,10 +2098,16 @@ class $ColeccionesTable extends Colecciones
 class Coleccion extends DataClass implements Insertable<Coleccion> {
   final int id;
   final String nombre;
+
+  /// `claveNombre(nombre)`: hace el nombre único sin distinguir mayúsculas
+  /// ("Ciencia" y "ciencia" chocan). Se calcula en Dart porque `lower()` de
+  /// SQLite solo entiende ASCII.
+  final String clave;
   final DateTime creadaEn;
   const Coleccion({
     required this.id,
     required this.nombre,
+    required this.clave,
     required this.creadaEn,
   });
   @override
@@ -2087,6 +2115,7 @@ class Coleccion extends DataClass implements Insertable<Coleccion> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['nombre'] = Variable<String>(nombre);
+    map['clave'] = Variable<String>(clave);
     map['creada_en'] = Variable<DateTime>(creadaEn);
     return map;
   }
@@ -2095,6 +2124,7 @@ class Coleccion extends DataClass implements Insertable<Coleccion> {
     return ColeccionesCompanion(
       id: Value(id),
       nombre: Value(nombre),
+      clave: Value(clave),
       creadaEn: Value(creadaEn),
     );
   }
@@ -2107,6 +2137,7 @@ class Coleccion extends DataClass implements Insertable<Coleccion> {
     return Coleccion(
       id: serializer.fromJson<int>(json['id']),
       nombre: serializer.fromJson<String>(json['nombre']),
+      clave: serializer.fromJson<String>(json['clave']),
       creadaEn: serializer.fromJson<DateTime>(json['creadaEn']),
     );
   }
@@ -2116,20 +2147,27 @@ class Coleccion extends DataClass implements Insertable<Coleccion> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'nombre': serializer.toJson<String>(nombre),
+      'clave': serializer.toJson<String>(clave),
       'creadaEn': serializer.toJson<DateTime>(creadaEn),
     };
   }
 
-  Coleccion copyWith({int? id, String? nombre, DateTime? creadaEn}) =>
-      Coleccion(
-        id: id ?? this.id,
-        nombre: nombre ?? this.nombre,
-        creadaEn: creadaEn ?? this.creadaEn,
-      );
+  Coleccion copyWith({
+    int? id,
+    String? nombre,
+    String? clave,
+    DateTime? creadaEn,
+  }) => Coleccion(
+    id: id ?? this.id,
+    nombre: nombre ?? this.nombre,
+    clave: clave ?? this.clave,
+    creadaEn: creadaEn ?? this.creadaEn,
+  );
   Coleccion copyWithCompanion(ColeccionesCompanion data) {
     return Coleccion(
       id: data.id.present ? data.id.value : this.id,
       nombre: data.nombre.present ? data.nombre.value : this.nombre,
+      clave: data.clave.present ? data.clave.value : this.clave,
       creadaEn: data.creadaEn.present ? data.creadaEn.value : this.creadaEn,
     );
   }
@@ -2139,44 +2177,52 @@ class Coleccion extends DataClass implements Insertable<Coleccion> {
     return (StringBuffer('Coleccion(')
           ..write('id: $id, ')
           ..write('nombre: $nombre, ')
+          ..write('clave: $clave, ')
           ..write('creadaEn: $creadaEn')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, nombre, creadaEn);
+  int get hashCode => Object.hash(id, nombre, clave, creadaEn);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Coleccion &&
           other.id == this.id &&
           other.nombre == this.nombre &&
+          other.clave == this.clave &&
           other.creadaEn == this.creadaEn);
 }
 
 class ColeccionesCompanion extends UpdateCompanion<Coleccion> {
   final Value<int> id;
   final Value<String> nombre;
+  final Value<String> clave;
   final Value<DateTime> creadaEn;
   const ColeccionesCompanion({
     this.id = const Value.absent(),
     this.nombre = const Value.absent(),
+    this.clave = const Value.absent(),
     this.creadaEn = const Value.absent(),
   });
   ColeccionesCompanion.insert({
     this.id = const Value.absent(),
     required String nombre,
+    required String clave,
     this.creadaEn = const Value.absent(),
-  }) : nombre = Value(nombre);
+  }) : nombre = Value(nombre),
+       clave = Value(clave);
   static Insertable<Coleccion> custom({
     Expression<int>? id,
     Expression<String>? nombre,
+    Expression<String>? clave,
     Expression<DateTime>? creadaEn,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (nombre != null) 'nombre': nombre,
+      if (clave != null) 'clave': clave,
       if (creadaEn != null) 'creada_en': creadaEn,
     });
   }
@@ -2184,11 +2230,13 @@ class ColeccionesCompanion extends UpdateCompanion<Coleccion> {
   ColeccionesCompanion copyWith({
     Value<int>? id,
     Value<String>? nombre,
+    Value<String>? clave,
     Value<DateTime>? creadaEn,
   }) {
     return ColeccionesCompanion(
       id: id ?? this.id,
       nombre: nombre ?? this.nombre,
+      clave: clave ?? this.clave,
       creadaEn: creadaEn ?? this.creadaEn,
     );
   }
@@ -2202,6 +2250,9 @@ class ColeccionesCompanion extends UpdateCompanion<Coleccion> {
     if (nombre.present) {
       map['nombre'] = Variable<String>(nombre.value);
     }
+    if (clave.present) {
+      map['clave'] = Variable<String>(clave.value);
+    }
     if (creadaEn.present) {
       map['creada_en'] = Variable<DateTime>(creadaEn.value);
     }
@@ -2213,6 +2264,7 @@ class ColeccionesCompanion extends UpdateCompanion<Coleccion> {
     return (StringBuffer('ColeccionesCompanion(')
           ..write('id: $id, ')
           ..write('nombre: $nombre, ')
+          ..write('clave: $clave, ')
           ..write('creadaEn: $creadaEn')
           ..write(')'))
         .toString();
@@ -6407,12 +6459,14 @@ typedef $$ColeccionesTableCreateCompanionBuilder =
     ColeccionesCompanion Function({
       Value<int> id,
       required String nombre,
+      required String clave,
       Value<DateTime> creadaEn,
     });
 typedef $$ColeccionesTableUpdateCompanionBuilder =
     ColeccionesCompanion Function({
       Value<int> id,
       Value<String> nombre,
+      Value<String> clave,
       Value<DateTime> creadaEn,
     });
 
@@ -6458,6 +6512,11 @@ class $$ColeccionesTableFilterComposer
 
   ColumnFilters<String> get nombre => $composableBuilder(
     column: $table.nombre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get clave => $composableBuilder(
+    column: $table.clave,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6511,6 +6570,11 @@ class $$ColeccionesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get clave => $composableBuilder(
+    column: $table.clave,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get creadaEn => $composableBuilder(
     column: $table.creadaEn,
     builder: (column) => ColumnOrderings(column),
@@ -6531,6 +6595,9 @@ class $$ColeccionesTableAnnotationComposer
 
   GeneratedColumn<String> get nombre =>
       $composableBuilder(column: $table.nombre, builder: (column) => column);
+
+  GeneratedColumn<String> get clave =>
+      $composableBuilder(column: $table.clave, builder: (column) => column);
 
   GeneratedColumn<DateTime> get creadaEn =>
       $composableBuilder(column: $table.creadaEn, builder: (column) => column);
@@ -6592,20 +6659,24 @@ class $$ColeccionesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> nombre = const Value.absent(),
+                Value<String> clave = const Value.absent(),
                 Value<DateTime> creadaEn = const Value.absent(),
               }) => ColeccionesCompanion(
                 id: id,
                 nombre: nombre,
+                clave: clave,
                 creadaEn: creadaEn,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required String nombre,
+                required String clave,
                 Value<DateTime> creadaEn = const Value.absent(),
               }) => ColeccionesCompanion.insert(
                 id: id,
                 nombre: nombre,
+                clave: clave,
                 creadaEn: creadaEn,
               ),
           withReferenceMapper: (p0) => p0

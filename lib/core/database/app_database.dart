@@ -4,6 +4,7 @@
 import 'package:drift/drift.dart';
 
 import '../formats/formato_libro.dart';
+import '../utils/formato.dart';
 import 'app_database.steps.dart';
 
 part 'app_database.g.dart';
@@ -159,11 +160,18 @@ class ProgresoLectura extends Table {
   Set<Column<Object>> get primaryKey => {libroId};
 }
 
+/// Colecciones creadas por el usuario. Las del sistema (Leyendo, Por
+/// leer…) no son filas: salen del estado y del favorito de cada libro.
 @DataClassName('Coleccion')
 class Colecciones extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   TextColumn get nombre => text().unique()();
+
+  /// `claveNombre(nombre)`: hace el nombre único sin distinguir mayúsculas
+  /// ("Ciencia" y "ciencia" chocan). Se calcula en Dart porque `lower()` de
+  /// SQLite solo entiende ASCII.
+  TextColumn get clave => text().unique()();
 
   DateTimeColumn get creadaEn => dateTime().withDefault(currentDateAndTime)();
 }
@@ -332,7 +340,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.ejecutor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -355,7 +363,11 @@ class AppDatabase extends _$AppDatabase {
         await _hastaV4(desde);
         desde = 4;
       }
-      await stepByStep(from4To5: _de4a5, from5To6: _de5a6)(m, desde, hasta);
+      await stepByStep(from4To5: _de4a5, from5To6: _de5a6, from6To7: _de6a7)(
+        m,
+        desde,
+        hasta,
+      );
     },
     beforeOpen: (detalles) async {
       // Necesario para que funcione el borrado en cascada.
@@ -467,4 +479,75 @@ class AppDatabase extends _$AppDatabase {
       "WHERE l.estado = 'terminado' GROUP BY s.libro_id",
     );
   }
+
+  /// v7: nombre de colección único sin distinguir mayúsculas (`clave`). Si
+  /// dos colecciones chocan, la más antigua conserva el nombre y las demás
+  /// se renombran ("ciencia (2)") sin perder libros; el aviso queda en
+  /// [claveAvisoColecciones] para que la pantalla Colecciones lo muestre.
+  Future<void> _de6a7(Migrator m, Schema7 esquema) async {
+    final colecciones = esquema.colecciones;
+    // La columna es única: primero una clave provisional distinta por fila
+    // (con un carácter que nadie escribe), luego la definitiva.
+    await m.alterTable(
+      TableMigration(
+        colecciones,
+        newColumns: [colecciones.clave],
+        columnTransformer: {
+          colecciones.clave: const CustomExpression<String>("char(1) || id"),
+        },
+      ),
+    );
+
+    final filas = await customSelect(
+      'SELECT id, nombre FROM colecciones ORDER BY id',
+    ).get();
+    // Las claves de todos los nombres originales: un nombre nuevo no puede
+    // coincidir con ninguno (tampoco con los de filas que aún no se han
+    // tratado).
+    final originales = {
+      for (final fila in filas) claveNombre(fila.read<String>('nombre')),
+    };
+    final asignadas = <String>{};
+    final renombradas = <String>[];
+    for (final fila in filas) {
+      final nombre = fila.read<String>('nombre');
+      var nuevo = nombre;
+      var clave = claveNombre(nombre);
+      if (asignadas.contains(clave)) {
+        final base = nombre.trim().replaceAll(RegExp(r'\s+'), ' ');
+        for (var n = 2; ; n++) {
+          nuevo = '$base ($n)';
+          clave = claveNombre(nuevo);
+          if (!asignadas.contains(clave) && !originales.contains(clave)) break;
+        }
+        renombradas.add('«$nombre» → «$nuevo»');
+      }
+      asignadas.add(clave);
+      await customUpdate(
+        'UPDATE colecciones SET nombre = ?, clave = ? WHERE id = ?',
+        variables: [
+          Variable.withString(nuevo),
+          Variable.withString(clave),
+          Variable.withInt(fila.read<int>('id')),
+        ],
+      );
+    }
+
+    if (renombradas.isNotEmpty) {
+      await customInsert(
+        'INSERT OR REPLACE INTO preferencias (clave, valor) VALUES (?, ?)',
+        variables: [
+          Variable.withString(claveAvisoColecciones),
+          Variable.withString(
+            'Había colecciones con el mismo nombre (sin contar mayúsculas) '
+            'y se han renombrado: ${renombradas.join(', ')}.',
+          ),
+        ],
+      );
+    }
+  }
 }
+
+/// Preferencia con el aviso de la migración v7 cuando renombró colecciones
+/// que chocaban. La pantalla Colecciones lo muestra y lo borra.
+const claveAvisoColecciones = 'aviso_colecciones_renombradas';

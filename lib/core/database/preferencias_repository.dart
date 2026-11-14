@@ -24,6 +24,9 @@ abstract final class ClavesPreferencias {
   static const lectorAjustes = 'lector_ajustes';
 
   static const seguimientoLeyendoAlAbrir = 'seguimiento_leyendo_al_abrir';
+
+  /// Lo escribe la migración v7 (ver app_database.dart).
+  static const avisoColecciones = claveAvisoColecciones;
 }
 
 /// Lectura y escritura de ajustes clave-valor.
@@ -51,6 +54,12 @@ class PreferenciasRepository {
 
   Future<void> guardarBool(String clave, bool valor) =>
       guardar(clave, valor.toString());
+
+  Future<void> borrar(String clave) {
+    return (_db.delete(
+      _db.preferencias,
+    )..where((p) => p.clave.equals(clave))).go();
+  }
 }
 
 final preferenciasRepositoryProvider = Provider<PreferenciasRepository>(

@@ -1081,9 +1081,251 @@ i1.GeneratedColumn<int> _column_52(String aliasedName) =>
       type: i1.DriftSqlType.int,
       $customConstraints: 'NOT NULL CHECK (meta > 0)',
     );
+
+final class Schema7 extends i0.VersionedSchema {
+  Schema7({required super.database}) : super(version: 7);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    carpetas,
+    preferencias,
+    libros,
+    colecciones,
+    librosColecciones,
+    anotaciones,
+    sesionesLectura,
+    progresoLectura,
+    periodosLectura,
+    categorias,
+    librosCategorias,
+    metasLectura,
+    librosFormato,
+    librosEstado,
+    librosFavorito,
+    librosAnadidoEn,
+    librosUltimaLectura,
+    periodosLecturaLibro,
+    periodosLecturaAbierto,
+  ];
+  late final Shape0 carpetas = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'carpetas',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_1, _column_2, _column_3],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 preferencias = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'preferencias',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(clave)'],
+      columns: [_column_4, _column_5],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 libros = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'libros',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_39,
+        _column_40,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_21,
+        _column_22,
+        _column_23,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape13 colecciones = Shape13(
+    source: i0.VersionedTable(
+      entityName: 'colecciones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_24, _column_48, _column_25],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 librosColecciones = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'libros_colecciones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(libro_id, coleccion_id)'],
+      columns: [_column_26, _column_27],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 anotaciones = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'anotaciones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_26,
+        _column_28,
+        _column_29,
+        _column_30,
+        _column_31,
+        _column_32,
+        _column_25,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 sesionesLectura = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'sesiones_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_26, _column_33, _column_34, _column_35],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 progresoLectura = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'progreso_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(libro_id)'],
+      columns: [_column_26, _column_36, _column_37, _column_38],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 periodosLectura = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'periodos_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_26,
+        _column_33,
+        _column_46,
+        _column_47,
+        _column_31,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 categorias = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'categorias',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_2, _column_48, _column_49],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 librosCategorias = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'libros_categorias',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(libro_id, categoria_id)'],
+      columns: [_column_26, _column_50],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 metasLectura = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'metas_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(anio)'],
+      columns: [_column_51, _column_52],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index librosFormato = i1.Index(
+    'libros_formato',
+    'CREATE INDEX libros_formato ON libros (formato)',
+  );
+  final i1.Index librosEstado = i1.Index(
+    'libros_estado',
+    'CREATE INDEX libros_estado ON libros (estado)',
+  );
+  final i1.Index librosFavorito = i1.Index(
+    'libros_favorito',
+    'CREATE INDEX libros_favorito ON libros (favorito)',
+  );
+  final i1.Index librosAnadidoEn = i1.Index(
+    'libros_anadido_en',
+    'CREATE INDEX libros_anadido_en ON libros (anadido_en)',
+  );
+  final i1.Index librosUltimaLectura = i1.Index(
+    'libros_ultima_lectura',
+    'CREATE INDEX libros_ultima_lectura ON libros (ultima_lectura)',
+  );
+  final i1.Index periodosLecturaLibro = i1.Index(
+    'periodos_lectura_libro',
+    'CREATE INDEX periodos_lectura_libro ON periodos_lectura (libro_id)',
+  );
+  final i1.Index periodosLecturaAbierto = i1.Index(
+    'periodos_lectura_abierto',
+    'CREATE UNIQUE INDEX periodos_lectura_abierto ON periodos_lectura (libro_id) WHERE fin IS NULL',
+  );
+}
+
+class Shape13 extends i0.VersionedTable {
+  Shape13({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get nombre =>
+      columnsByName['nombre']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get clave =>
+      columnsByName['clave']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get creadaEn =>
+      columnsByName['creada_en']! as i1.GeneratedColumn<int>;
+}
+
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
+  required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -1097,6 +1339,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from5To6(migrator, schema);
         return 6;
+      case 6:
+        final schema = Schema7(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from6To7(migrator, schema);
+        return 7;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1106,6 +1353,11 @@ i0.MigrationStepWithVersion migrationSteps({
 i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
+  required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
 }) => i0.VersionedSchema.stepByStepHelper(
-  step: migrationSteps(from4To5: from4To5, from5To6: from5To6),
+  step: migrationSteps(
+    from4To5: from4To5,
+    from5To6: from5To6,
+    from6To7: from6To7,
+  ),
 );

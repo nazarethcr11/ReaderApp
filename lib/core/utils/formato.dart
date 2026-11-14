@@ -12,6 +12,12 @@ String formatearFecha(DateTime fecha) {
       '${dos(fecha.hour)}:${dos(fecha.minute)}';
 }
 
+/// Solo la fecha: "05/03/2026".
+String formatearDia(DateTime fecha) {
+  String dos(int n) => n.toString().padLeft(2, '0');
+  return '${dos(fecha.day)}/${dos(fecha.month)}/${fecha.year}';
+}
+
 /// Duración legible: "menos de 1 min", "12 min", "2 h 05 min".
 String formatearDuracion(int segundos) {
   final minutos = segundos ~/ 60;
@@ -22,6 +28,13 @@ String formatearDuracion(int segundos) {
 
 const _conAcento = 'áàäâãéèëêíìïîóòöôõúùüû';
 const _sinAcento = 'aaaaaeeeeiiiiooooouuuu';
+
+/// Clave que hace único un nombre puesto por el usuario (colecciones,
+/// categorías): sin espacios sobrantes y en minúsculas, también las letras
+/// acentuadas y la ñ. Los acentos se conservan: "Etica" y "Ética" son
+/// distintos.
+String claveNombre(String nombre) =>
+    nombre.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 
 /// Minúsculas y sin acentos, para que la búsqueda no dependa de ellos.
 String normalizarBusqueda(String texto) {
