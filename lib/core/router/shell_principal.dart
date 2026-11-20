@@ -24,7 +24,11 @@ class ShellPrincipal extends StatelessWidget {
             selectedIcon: Icon(Icons.local_library),
             label: 'Biblioteca',
           ),
-          NavigationDestination(icon: Icon(Icons.history), label: 'Recientes'),
+          NavigationDestination(
+            icon: Icon(Icons.insights_outlined),
+            selectedIcon: Icon(Icons.insights),
+            label: 'Estadísticas',
+          ),
           NavigationDestination(
             icon: Icon(Icons.collections_bookmark_outlined),
             selectedIcon: Icon(Icons.collections_bookmark),

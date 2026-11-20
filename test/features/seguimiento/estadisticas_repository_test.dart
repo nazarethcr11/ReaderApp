@@ -1,6 +1,8 @@
 import 'package:book_reader/core/database/app_database.dart';
 import 'package:book_reader/core/formats/formato_libro.dart';
+import 'package:book_reader/features/seguimiento/data/estadisticas_lectura_repository.dart';
 import 'package:book_reader/features/seguimiento/data/estadisticas_repository.dart';
+import 'package:book_reader/features/seguimiento/domain/estadisticas_lectura.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,8 +60,10 @@ void main() {
     expect(sesiones.single.unidades, 5);
     expect(sesiones.single.inicio, inicio);
 
-    final resumen = await repo.resumen(hoy: DateTime(2026, 11, 13));
-    expect(resumen.sesiones, 1);
-    expect(resumen.segundosTotales, 120);
+    final tiempo = await EstadisticasLecturaRepository(db)
+        .tiempo(const FiltroEstadisticas(), hoy: DateTime(2026, 11, 13))
+        .first;
+    expect(tiempo.sesiones, 1);
+    expect(tiempo.segundos, 120);
   });
 }

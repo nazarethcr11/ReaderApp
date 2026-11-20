@@ -189,12 +189,6 @@ class AjustesScreen extends ConsumerWidget {
             onChanged: (v) =>
                 ref.read(marcarLeyendoAlAbrirProvider.notifier).cambiar(v),
           ),
-          ListTile(
-            leading: const Icon(Icons.insights_outlined),
-            title: const Text('Estadísticas de lectura'),
-            subtitle: const Text('Tiempo leído por día y por libro'),
-            onTap: () => context.push(Rutas.estadisticas),
-          ),
           const _TituloSeccion('Datos en línea'),
           SwitchListTile(
             title: const Text('Completar categorías automáticamente'),
@@ -271,32 +265,10 @@ class _ClaveGoogleBooks extends ConsumerWidget {
     WidgetRef ref,
     String? actual,
   ) async {
-    final controlador = TextEditingController(text: actual);
     final nueva = await showDialog<String>(
       context: context,
-      builder: (dialogo) => AlertDialog(
-        title: const Text('Clave de Google Books'),
-        content: TextField(
-          controller: controlador,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Clave de API',
-            helperText: 'Déjala vacía para usar Google Books sin clave.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogo).pop(),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogo).pop(controlador.text.trim()),
-            child: const Text('Guardar'),
-          ),
-        ],
-      ),
+      builder: (_) => _DialogoClave(actual: actual),
     );
-    controlador.dispose();
     if (nueva == null) return;
     final preferencias = ref.read(preferenciasRepositoryProvider);
     if (nueva.isEmpty) {
@@ -320,6 +292,52 @@ class _ClaveGoogleBooks extends ConsumerWidget {
             : 'Sin clave: funciona, con un límite de peticiones compartido',
       ),
       onTap: () => _editar(context, ref, clave),
+    );
+  }
+}
+
+/// Es dueño de su controlador: liberarlo desde fuera al cerrar rompía la app
+/// durante la animación de salida del diálogo.
+class _DialogoClave extends StatefulWidget {
+  const _DialogoClave({required this.actual});
+
+  final String? actual;
+
+  @override
+  State<_DialogoClave> createState() => _DialogoClaveState();
+}
+
+class _DialogoClaveState extends State<_DialogoClave> {
+  late final _controlador = TextEditingController(text: widget.actual);
+
+  @override
+  void dispose() {
+    _controlador.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Clave de Google Books'),
+      content: TextField(
+        controller: _controlador,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'Clave de API',
+          helperText: 'Déjala vacía para usar Google Books sin clave.',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controlador.text.trim()),
+          child: const Text('Guardar'),
+        ),
+      ],
     );
   }
 }

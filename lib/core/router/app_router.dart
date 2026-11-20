@@ -7,7 +7,6 @@ import '../../features/library/presentation/coleccion_screen.dart';
 import '../../features/library/presentation/detalle/detalle_libro_screen.dart';
 import '../../features/library/presentation/colecciones_screen.dart';
 import '../../features/library/presentation/no_disponibles_screen.dart';
-import '../../features/library/presentation/recientes_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/permiso_denegado_screen.dart';
 import '../../features/reader/presentation/archivo_recibido_screen.dart';
@@ -104,8 +103,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: Rutas.recientes,
-                builder: (context, state) => const RecientesScreen(),
+                path: Rutas.estadisticas,
+                builder: (context, state) => const EstadisticasScreen(),
               ),
             ],
           ),
@@ -140,10 +139,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Rutas.ajustes,
                 builder: (context, state) => const AjustesScreen(),
                 routes: [
-                  GoRoute(
-                    path: 'estadisticas',
-                    builder: (context, state) => const EstadisticasScreen(),
-                  ),
                   GoRoute(
                     path: 'no-disponibles',
                     builder: (context, state) => const NoDisponiblesScreen(),

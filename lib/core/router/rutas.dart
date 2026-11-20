@@ -1,7 +1,7 @@
 /// Rutas de navegación de la app.
 abstract final class Rutas {
   static const biblioteca = '/biblioteca';
-  static const recientes = '/recientes';
+  static const estadisticas = '/estadisticas';
   static const colecciones = '/colecciones';
   static const ajustes = '/ajustes';
 
@@ -9,7 +9,6 @@ abstract final class Rutas {
   static const permisoDenegado = '/permiso-denegado';
 
   /// Estadísticas de lectura (subruta de [ajustes]).
-  static const estadisticas = '$ajustes/estadisticas';
 
   /// Libros cuyo archivo ya no se encuentra (subruta de [ajustes]).
   static const noDisponibles = '$ajustes/no-disponibles';

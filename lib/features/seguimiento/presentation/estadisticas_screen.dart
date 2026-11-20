@@ -1,158 +1,108 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/utils/formato.dart';
 import '../../../core/widgets/estado_vacio.dart';
-import '../data/estadisticas_repository.dart';
+import '../data/estadisticas_lectura_repository.dart';
+import '../domain/estadisticas_lectura.dart';
+import 'tarjetas_estadisticas.dart';
 
-/// Estadísticas de lectura: tiempo por día y por libro, y páginas por sesión.
-/// Se actualiza sola cuando cambian las sesiones.
+/// Año elegido (null: todo el tiempo) y si cuentan las relecturas. Dura lo
+/// que la sesión.
+class FiltroEstadisticasNotifier extends Notifier<FiltroEstadisticas> {
+  @override
+  FiltroEstadisticas build() => FiltroEstadisticas(anio: DateTime.now().year);
+
+  void elegirAnio(int? anio) =>
+      state = FiltroEstadisticas(anio: anio, relecturas: state.relecturas);
+
+  void incluirRelecturas(bool incluir) =>
+      state = FiltroEstadisticas(anio: state.anio, relecturas: incluir);
+}
+
+final filtroEstadisticasProvider =
+    NotifierProvider<FiltroEstadisticasNotifier, FiltroEstadisticas>(
+      FiltroEstadisticasNotifier.new,
+    );
+
+/// Pestaña Estadísticas: lo leído (períodos terminados) y el tiempo de
+/// lectura, en tarjetas que se actualizan en vivo.
 class EstadisticasScreen extends ConsumerWidget {
   const EstadisticasScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tema = Theme.of(context);
-    final datos = ref.watch(resumenEstadisticasProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Estadísticas de lectura')),
-      body: Builder(
-        builder: (context) {
-          final resumen = datos.value;
-          if (datos.hasError) {
-            return const Center(
-              child: Text('No se pudieron cargar las estadísticas.'),
-            );
-          }
-          if (resumen == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (resumen.sesiones == 0) {
-            return const EstadoVacio(
-              icono: Icons.insights_outlined,
-              titulo: 'Aún no hay datos',
-              mensaje:
-                  'Las estadísticas aparecerán cuando leas durante un rato.',
-            );
-          }
-          final maximoDia = resumen.porDia
-              .map((d) => d.segundos)
-              .fold(1, (a, b) => a > b ? a : b);
+    final filtro = ref.watch(filtroEstadisticasProvider);
+    final notificador = ref.read(filtroEstadisticasProvider.notifier);
+    final porAnio = ref.watch(lecturasPorAnioProvider(true)).value;
+    final tiempo = ref
+        .watch(tiempoLecturaProvider(const FiltroEstadisticas()))
+        .value;
+    final esteAnio = DateTime.now().year;
+    final anios = {...?porAnio?.keys, esteAnio}.toList()
+      ..sort((a, b) => b.compareTo(a));
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Row(
-                children: [
-                  _Cifra(
-                    valor: formatearDuracion(resumen.segundosTotales),
-                    etiqueta: 'leído en total',
-                  ),
-                  _Cifra(
-                    valor: '${resumen.sesiones}',
-                    etiqueta: resumen.sesiones == 1 ? 'sesión' : 'sesiones',
-                  ),
-                  _Cifra(
-                    valor: resumen.unidadesPorSesion.toStringAsFixed(1),
-                    etiqueta: 'páginas por sesión',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Últimos ${EstadisticasRepository.diasEnResumen} días',
-                style: tema.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 140,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final dia in resumen.porDia)
-                      Expanded(
-                        child: Tooltip(
-                          message:
-                              '${dia.dia.day}/${dia.dia.month}: '
-                              '${formatearDuracion(dia.segundos)}',
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Container(
-                                height: 110 * dia.segundos / maximoDia + 2,
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: dia.segundos == 0
-                                      ? tema.colorScheme.surfaceContainerHighest
-                                      : tema.colorScheme.primary,
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${dia.dia.day}',
-                                style: tema.textTheme.labelSmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text('Por libro', style: tema.textTheme.titleMedium),
-              for (final libro in resumen.porLibro)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    libro.titulo,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text(
-                    '${libro.sesiones} '
-                    '${libro.sesiones == 1 ? 'sesión' : 'sesiones'} · '
-                    '${libro.unidades} páginas',
-                  ),
-                  trailing: Text(formatearDuracion(libro.segundos)),
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _Cifra extends StatelessWidget {
-  const _Cifra({required this.valor, required this.etiqueta});
-
-  final String valor;
-  final String etiqueta;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Expanded(
-      child: Column(
+    final Widget cuerpo;
+    if (porAnio == null || tiempo == null) {
+      cuerpo = const Center(child: CircularProgressIndicator());
+    } else if (porAnio.isEmpty && tiempo.sesiones == 0) {
+      cuerpo = const EstadoVacio(
+        icono: Icons.insights_outlined,
+        titulo: 'Tus estadísticas empezarán pronto',
+        mensaje:
+            'Cuando termines un libro o leas un rato en la app, aquí verás '
+            'tu ritmo, tus géneros favoritos y mucho más.',
+      );
+    } else {
+      final anio = filtro.anio;
+      cuerpo = ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Text(
-            valor,
-            style: tema.textTheme.titleLarge?.copyWith(
-              color: tema.colorScheme.primary,
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final a in anios)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text('$a'),
+                      selected: anio == a,
+                      onSelected: (_) => notificador.elegirAnio(a),
+                    ),
+                  ),
+                ChoiceChip(
+                  label: const Text('Todo el tiempo'),
+                  selected: anio == null,
+                  onSelected: (_) => notificador.elegirAnio(null),
+                ),
+              ],
             ),
-            textAlign: TextAlign.center,
           ),
-          Text(
-            etiqueta,
-            style: tema.textTheme.bodySmall,
-            textAlign: TextAlign.center,
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Incluir relecturas'),
+            subtitle: const Text('Un libro releído cuenta cada vez'),
+            value: filtro.relecturas,
+            onChanged: notificador.incluirRelecturas,
           ),
+          if (anio != null) ...[
+            TarjetaMeta(filtro: filtro, anio: anio),
+            TarjetaPorMes(filtro: filtro, anio: anio),
+          ],
+          TarjetaPorAnio(relecturas: filtro.relecturas),
+          TarjetaResumen(filtro: filtro),
+          TarjetaPuntajes(filtro: filtro),
+          TarjetaCategorias(filtro: filtro),
+          TarjetaAutores(filtro: filtro),
+          TarjetaTiempo(filtro: filtro),
         ],
-      ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Estadísticas')),
+      body: cuerpo,
     );
   }
 }
