@@ -163,20 +163,9 @@ class _LectorFoliateState extends ConsumerState<LectorFoliate> {
       color: coloresSubrayado.first,
     );
     if (!conNota || !mounted) return;
-    await editarAnotacion(
-      context,
-      _anotaciones,
-      Anotacion(
-        id: id,
-        libroId: widget.libro.id,
-        tipo: TipoAnotacion.subrayado,
-        localizador: seleccion.cfi,
-        texto: seleccion.texto,
-        nota: null,
-        color: coloresSubrayado.first,
-        creadaEn: DateTime.now(),
-      ),
-    );
+    final anotacion = await _anotaciones.leer(id);
+    if (!mounted) return;
+    await editarAnotacion(context, _anotaciones, anotacion);
   }
 
   Future<void> _enviar(String accion, String texto) async {

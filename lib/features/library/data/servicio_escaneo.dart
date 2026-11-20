@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../../core/storage/acceso_almacenamiento.dart';
 import '../../../core/storage/plataforma_android.dart';
+import '../../respaldo/data/respaldo_repository.dart';
 import 'biblioteca_repository.dart';
 import 'config_escaneo.dart';
 import 'escaner/escaner_isolate.dart';
@@ -122,6 +123,13 @@ class Escaneo extends Notifier<EstadoEscaneo> {
         desaparecidos: fin.rutasDesaparecidas,
         reaparecidos: fin.rutasReaparecidas,
       );
+      // Datos de una copia de seguridad que esperaban a estos libros. Un
+      // fallo aquí no invalida el escaneo: se reintentará en el siguiente.
+      try {
+        await ref.read(respaldoRepositoryProvider).aplicarPendientes();
+      } catch (e) {
+        debugPrint('Respaldo: no se aplicaron los datos pendientes: $e');
+      }
       await _generarPortadasPdf(repositorio, directorioPortadas);
       await _limpiarPortadas(repositorio, directorioPortadas);
       // También las elegidas por el usuario que ya no usa ningún libro

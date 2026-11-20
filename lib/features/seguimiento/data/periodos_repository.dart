@@ -124,12 +124,18 @@ class PeriodosRepository {
     )..where((p) => p.id.equals(id))).go();
   }
 
-  /// Vuelve a poner un período borrado tal como era (mismo id), para
-  /// deshacer [eliminar].
+  /// Vuelve a poner un período borrado tal como era (mismo id y uuid), para
+  /// deshacer [eliminar]. La hora de cambio es la de ahora: así la
+  /// reposición gana al borrado en un respaldo o en otro dispositivo.
   Future<void> reponer(PeriodoLectura periodo) {
     return _db
         .into(_db.periodosLectura)
-        .insert(periodo, mode: InsertMode.insertOrReplace);
+        .insert(
+          periodo.copyWith(
+            actualizadoMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+          mode: InsertMode.insertOrReplace,
+        );
   }
 
   static String? _limpiar(String? texto) {

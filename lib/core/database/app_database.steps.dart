@@ -1322,10 +1322,625 @@ class Shape13 extends i0.VersionedTable {
       columnsByName['creada_en']! as i1.GeneratedColumn<int>;
 }
 
+final class Schema8 extends i0.VersionedSchema {
+  Schema8({required super.database}) : super(version: 8);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    libros,
+    librosMarcaEstado,
+    librosMarcaPuntaje,
+    librosMarcaFavorito,
+    librosMarcaTitulo,
+    librosMarcaAutor,
+    librosMarcaPortada,
+    librosMarcaPaginas,
+    librosMarcaIsbn,
+    librosMarcaAjustes,
+    librosMarcaQuitado,
+    categorias,
+    librosCategorias,
+    librosCategoriasAlta,
+    librosCategoriasBaja,
+    colecciones,
+    librosColecciones,
+    librosColeccionesAlta,
+    librosColeccionesBaja,
+    periodosLectura,
+    periodosActualizado,
+    borrados,
+    periodosBorrado,
+    periodosRepuesto,
+    anotaciones,
+    anotacionesActualizado,
+    anotacionesBorrado,
+    anotacionesRepuesta,
+    coleccionesBorrado,
+    coleccionesAlta,
+    metasLectura,
+    metasBorrado,
+    metasAlta,
+    carpetas,
+    preferencias,
+    sesionesLectura,
+    progresoLectura,
+    datosPendientes,
+    librosFormato,
+    librosEstado,
+    librosFavorito,
+    librosAnadidoEn,
+    librosUltimaLectura,
+    periodosLecturaLibro,
+    periodosLecturaAbierto,
+  ];
+  late final Shape14 libros = Shape14(
+    source: i0.VersionedTable(
+      entityName: 'libros',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_6,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_39,
+        _column_40,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_53,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger librosMarcaEstado = i1.Trigger(
+    'CREATE TRIGGER libros_marca_estado AFTER UPDATE OF estado ON libros WHEN OLD.estado IS NOT NEW.estado AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.estado\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END',
+    'libros_marca_estado',
+  );
+  final i1.Trigger librosMarcaPuntaje = i1.Trigger(
+    'CREATE TRIGGER libros_marca_puntaje AFTER UPDATE OF puntaje ON libros WHEN OLD.puntaje IS NOT NEW.puntaje AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.puntaje\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END',
+    'libros_marca_puntaje',
+  );
+  final i1.Trigger librosMarcaFavorito = i1.Trigger(
+    'CREATE TRIGGER libros_marca_favorito AFTER UPDATE OF favorito ON libros WHEN OLD.favorito IS NOT NEW.favorito AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.favorito\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END',
+    'libros_marca_favorito',
+  );
+  final i1.Trigger librosMarcaTitulo = i1.Trigger(
+    'CREATE TRIGGER libros_marca_titulo AFTER UPDATE OF titulo_personalizado ON libros WHEN OLD.titulo_personalizado IS NOT NEW.titulo_personalizado AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.tituloPersonalizado\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END',
+    'libros_marca_titulo',
+  );
+  final i1.Trigger librosMarcaAutor = i1.Trigger(
+    'CREATE TRIGGER libros_marca_autor AFTER UPDATE OF autor_personalizado ON libros WHEN OLD.autor_personalizado IS NOT NEW.autor_personalizado AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.autorPersonalizado\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END',
+    'libros_marca_autor',
+  );
+  final i1.Trigger librosMarcaPortada = i1.Trigger(
+    'CREATE TRIGGER libros_marca_portada AFTER UPDATE OF ruta_portada_personalizada ON libros WHEN OLD.ruta_portada_personalizada IS NOT NEW.ruta_portada_personalizada AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.portada\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END',
+    'libros_marca_portada',
+  );
+  final i1.Trigger librosMarcaPaginas = i1.Trigger(
+    'CREATE TRIGGER libros_marca_paginas AFTER UPDATE OF numero_paginas ON libros WHEN OLD.numero_paginas IS NOT NEW.numero_paginas AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.numeroPaginas\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END',
+    'libros_marca_paginas',
+  );
+  final i1.Trigger librosMarcaIsbn = i1.Trigger(
+    'CREATE TRIGGER libros_marca_isbn AFTER UPDATE OF isbn ON libros WHEN OLD.isbn IS NOT NEW.isbn AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.isbn\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END',
+    'libros_marca_isbn',
+  );
+  final i1.Trigger librosMarcaAjustes = i1.Trigger(
+    'CREATE TRIGGER libros_marca_ajustes AFTER UPDATE OF ajustes_propios ON libros WHEN OLD.ajustes_propios IS NOT NEW.ajustes_propios AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.ajustesPropios\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END',
+    'libros_marca_ajustes',
+  );
+  final i1.Trigger librosMarcaQuitado = i1.Trigger(
+    'CREATE TRIGGER libros_marca_quitado AFTER UPDATE OF quitado ON libros WHEN OLD.quitado IS NOT NEW.quitado AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.quitado\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END',
+    'libros_marca_quitado',
+  );
+  late final Shape10 categorias = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'categorias',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_2, _column_48, _column_49],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 librosCategorias = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'libros_categorias',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(libro_id, categoria_id)'],
+      columns: [_column_26, _column_50],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger librosCategoriasAlta = i1.Trigger(
+    'CREATE TRIGGER libros_categorias_alta AFTER INSERT ON libros_categorias BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.categorias\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.libro_id;END',
+    'libros_categorias_alta',
+  );
+  final i1.Trigger librosCategoriasBaja = i1.Trigger(
+    'CREATE TRIGGER libros_categorias_baja AFTER DELETE ON libros_categorias BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.categorias\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = OLD.libro_id;END',
+    'libros_categorias_baja',
+  );
+  late final Shape13 colecciones = Shape13(
+    source: i0.VersionedTable(
+      entityName: 'colecciones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_24, _column_48, _column_25],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 librosColecciones = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'libros_colecciones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(libro_id, coleccion_id)'],
+      columns: [_column_26, _column_27],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger librosColeccionesAlta = i1.Trigger(
+    'CREATE TRIGGER libros_colecciones_alta AFTER INSERT ON libros_colecciones BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.colecciones\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.libro_id;END',
+    'libros_colecciones_alta',
+  );
+  final i1.Trigger librosColeccionesBaja = i1.Trigger(
+    'CREATE TRIGGER libros_colecciones_baja AFTER DELETE ON libros_colecciones BEGIN UPDATE libros SET marcas = json_set(marcas, \'\$.colecciones\', CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = OLD.libro_id;END',
+    'libros_colecciones_baja',
+  );
+  late final Shape15 periodosLectura = Shape15(
+    source: i0.VersionedTable(
+      entityName: 'periodos_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_26,
+        _column_33,
+        _column_46,
+        _column_47,
+        _column_31,
+        _column_54,
+        _column_55,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger periodosActualizado = i1.Trigger(
+    'CREATE TRIGGER periodos_actualizado AFTER UPDATE ON periodos_lectura WHEN OLD.actualizado_ms IS NEW.actualizado_ms BEGIN UPDATE periodos_lectura SET actualizado_ms = CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER) WHERE id = NEW.id;END',
+    'periodos_actualizado',
+  );
+  late final Shape16 borrados = Shape16(
+    source: i0.VersionedTable(
+      entityName: 'borrados',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(tabla, clave)'],
+      columns: [_column_56, _column_4, _column_57],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger periodosBorrado = i1.Trigger(
+    'CREATE TRIGGER periodos_borrado AFTER DELETE ON periodos_lectura WHEN EXISTS (SELECT 1 FROM libros WHERE id = OLD.libro_id) BEGIN INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms) VALUES (\'periodos\', OLD.uuid, CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER));END',
+    'periodos_borrado',
+  );
+  final i1.Trigger periodosRepuesto = i1.Trigger(
+    'CREATE TRIGGER periodos_repuesto AFTER INSERT ON periodos_lectura BEGIN DELETE FROM borrados WHERE tabla = \'periodos\' AND clave = NEW.uuid;END',
+    'periodos_repuesto',
+  );
+  late final Shape17 anotaciones = Shape17(
+    source: i0.VersionedTable(
+      entityName: 'anotaciones',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_26,
+        _column_28,
+        _column_29,
+        _column_30,
+        _column_31,
+        _column_32,
+        _column_25,
+        _column_54,
+        _column_55,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger anotacionesActualizado = i1.Trigger(
+    'CREATE TRIGGER anotaciones_actualizado AFTER UPDATE ON anotaciones WHEN OLD.actualizado_ms IS NEW.actualizado_ms BEGIN UPDATE anotaciones SET actualizado_ms = CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER) WHERE id = NEW.id;END',
+    'anotaciones_actualizado',
+  );
+  final i1.Trigger anotacionesBorrado = i1.Trigger(
+    'CREATE TRIGGER anotaciones_borrado AFTER DELETE ON anotaciones WHEN EXISTS (SELECT 1 FROM libros WHERE id = OLD.libro_id) BEGIN INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms) VALUES (\'anotaciones\', OLD.uuid, CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER));END',
+    'anotaciones_borrado',
+  );
+  final i1.Trigger anotacionesRepuesta = i1.Trigger(
+    'CREATE TRIGGER anotaciones_repuesta AFTER INSERT ON anotaciones BEGIN DELETE FROM borrados WHERE tabla = \'anotaciones\' AND clave = NEW.uuid;END',
+    'anotaciones_repuesta',
+  );
+  final i1.Trigger coleccionesBorrado = i1.Trigger(
+    'CREATE TRIGGER colecciones_borrado AFTER DELETE ON colecciones BEGIN INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms) VALUES (\'colecciones\', OLD.clave, CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER));END',
+    'colecciones_borrado',
+  );
+  final i1.Trigger coleccionesAlta = i1.Trigger(
+    'CREATE TRIGGER colecciones_alta AFTER INSERT ON colecciones BEGIN DELETE FROM borrados WHERE tabla = \'colecciones\' AND clave = NEW.clave;END',
+    'colecciones_alta',
+  );
+  late final Shape18 metasLectura = Shape18(
+    source: i0.VersionedTable(
+      entityName: 'metas_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(anio)'],
+      columns: [_column_51, _column_52, _column_58],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger metasBorrado = i1.Trigger(
+    'CREATE TRIGGER metas_borrado AFTER DELETE ON metas_lectura BEGIN INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms) VALUES (\'metas\', CAST(OLD.anio AS TEXT), CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER));END',
+    'metas_borrado',
+  );
+  final i1.Trigger metasAlta = i1.Trigger(
+    'CREATE TRIGGER metas_alta AFTER INSERT ON metas_lectura BEGIN DELETE FROM borrados WHERE tabla = \'metas\' AND clave = CAST(NEW.anio AS TEXT);END',
+    'metas_alta',
+  );
+  late final Shape0 carpetas = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'carpetas',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_1, _column_2, _column_3],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 preferencias = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'preferencias',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(clave)'],
+      columns: [_column_4, _column_5],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape19 sesionesLectura = Shape19(
+    source: i0.VersionedTable(
+      entityName: 'sesiones_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_26,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_54,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 progresoLectura = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'progreso_lectura',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(libro_id)'],
+      columns: [_column_26, _column_36, _column_37, _column_38],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape20 datosPendientes = Shape20(
+    source: i0.VersionedTable(
+      entityName: 'datos_pendientes',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(hash)'],
+      columns: [_column_59, _column_60, _column_61],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index librosFormato = i1.Index(
+    'libros_formato',
+    'CREATE INDEX libros_formato ON libros (formato)',
+  );
+  final i1.Index librosEstado = i1.Index(
+    'libros_estado',
+    'CREATE INDEX libros_estado ON libros (estado)',
+  );
+  final i1.Index librosFavorito = i1.Index(
+    'libros_favorito',
+    'CREATE INDEX libros_favorito ON libros (favorito)',
+  );
+  final i1.Index librosAnadidoEn = i1.Index(
+    'libros_anadido_en',
+    'CREATE INDEX libros_anadido_en ON libros (anadido_en)',
+  );
+  final i1.Index librosUltimaLectura = i1.Index(
+    'libros_ultima_lectura',
+    'CREATE INDEX libros_ultima_lectura ON libros (ultima_lectura)',
+  );
+  final i1.Index periodosLecturaLibro = i1.Index(
+    'periodos_lectura_libro',
+    'CREATE INDEX periodos_lectura_libro ON periodos_lectura (libro_id)',
+  );
+  final i1.Index periodosLecturaAbierto = i1.Index(
+    'periodos_lectura_abierto',
+    'CREATE UNIQUE INDEX periodos_lectura_abierto ON periodos_lectura (libro_id) WHERE fin IS NULL',
+  );
+}
+
+class Shape14 extends i0.VersionedTable {
+  Shape14({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get ruta =>
+      columnsByName['ruta']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get carpeta =>
+      columnsByName['carpeta']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get nombreArchivo =>
+      columnsByName['nombre_archivo']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get formato =>
+      columnsByName['formato']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get tamano =>
+      columnsByName['tamano']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get modificadoMs =>
+      columnsByName['modificado_ms']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get hashParcial =>
+      columnsByName['hash_parcial']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get titulo =>
+      columnsByName['titulo']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get autor =>
+      columnsByName['autor']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get rutaPortada =>
+      columnsByName['ruta_portada']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get portadaPendiente =>
+      columnsByName['portada_pendiente']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get anadidoEn =>
+      columnsByName['anadido_en']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get ultimaLectura =>
+      columnsByName['ultima_lectura']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get ajustesPropios =>
+      columnsByName['ajustes_propios']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get estado =>
+      columnsByName['estado']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<double> get puntaje =>
+      columnsByName['puntaje']! as i1.GeneratedColumn<double>;
+  i1.GeneratedColumn<String> get tituloPersonalizado =>
+      columnsByName['titulo_personalizado']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get autorPersonalizado =>
+      columnsByName['autor_personalizado']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get rutaPortadaPersonalizada =>
+      columnsByName['ruta_portada_personalizada']!
+          as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get numeroPaginas =>
+      columnsByName['numero_paginas']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get isbn =>
+      columnsByName['isbn']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get favorito =>
+      columnsByName['favorito']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get quitado =>
+      columnsByName['quitado']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get noDisponibleDesde =>
+      columnsByName['no_disponible_desde']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get marcas =>
+      columnsByName['marcas']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_53(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'marcas',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL DEFAULT \'{}\'',
+      defaultValue: const i1.CustomExpression('\'{}\''),
+    );
+
+class Shape15 extends i0.VersionedTable {
+  Shape15({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get libroId =>
+      columnsByName['libro_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get inicio =>
+      columnsByName['inicio']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get fin =>
+      columnsByName['fin']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get esRelectura =>
+      columnsByName['es_relectura']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get nota =>
+      columnsByName['nota']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get uuid =>
+      columnsByName['uuid']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get actualizadoMs =>
+      columnsByName['actualizado_ms']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_54(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'uuid',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints:
+          'NOT NULL DEFAULT (lower(hex(randomblob(16)))) UNIQUE',
+      defaultValue: const i1.CustomExpression('lower(hex(randomblob(16)))'),
+    );
+i1.GeneratedColumn<int> _column_55(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'actualizado_ms',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT (CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER))',
+      defaultValue: const i1.CustomExpression(
+        'CAST((julianday(\'now\') - 2440587.5)* 86400000 AS INTEGER)',
+      ),
+    );
+
+class Shape16 extends i0.VersionedTable {
+  Shape16({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get tabla =>
+      columnsByName['tabla']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get clave =>
+      columnsByName['clave']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get borradoMs =>
+      columnsByName['borrado_ms']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_56(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'tabla',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<int> _column_57(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'borrado_ms',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
+    );
+
+class Shape17 extends i0.VersionedTable {
+  Shape17({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get libroId =>
+      columnsByName['libro_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get tipo =>
+      columnsByName['tipo']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get localizador =>
+      columnsByName['localizador']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get texto =>
+      columnsByName['texto']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get nota =>
+      columnsByName['nota']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get color =>
+      columnsByName['color']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get creadaEn =>
+      columnsByName['creada_en']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get uuid =>
+      columnsByName['uuid']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get actualizadoMs =>
+      columnsByName['actualizado_ms']! as i1.GeneratedColumn<int>;
+}
+
+class Shape18 extends i0.VersionedTable {
+  Shape18({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get anio =>
+      columnsByName['anio']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get meta =>
+      columnsByName['meta']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get actualizadoMs =>
+      columnsByName['actualizado_ms']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_58(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'actualizado_ms',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL DEFAULT 0',
+      defaultValue: const i1.CustomExpression('0'),
+    );
+
+class Shape19 extends i0.VersionedTable {
+  Shape19({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get libroId =>
+      columnsByName['libro_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get inicio =>
+      columnsByName['inicio']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get segundos =>
+      columnsByName['segundos']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get unidades =>
+      columnsByName['unidades']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get uuid =>
+      columnsByName['uuid']! as i1.GeneratedColumn<String>;
+}
+
+class Shape20 extends i0.VersionedTable {
+  Shape20({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get hash =>
+      columnsByName['hash']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get datos =>
+      columnsByName['datos']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get recibidoMs =>
+      columnsByName['recibido_ms']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_59(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'hash',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<String> _column_60(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'datos',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
+i1.GeneratedColumn<int> _column_61(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'recibido_ms',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NOT NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
   required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
+  required Future<void> Function(i1.Migrator m, Schema8 schema) from7To8,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -1344,6 +1959,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from6To7(migrator, schema);
         return 7;
+      case 7:
+        final schema = Schema8(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from7To8(migrator, schema);
+        return 8;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1354,10 +1974,12 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
   required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
+  required Future<void> Function(i1.Migrator m, Schema8 schema) from7To8,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from4To5: from4To5,
     from5To6: from5To6,
     from6To7: from6To7,
+    from7To8: from7To8,
   ),
 );

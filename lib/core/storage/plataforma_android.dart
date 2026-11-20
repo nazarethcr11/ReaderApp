@@ -106,6 +106,25 @@ class PlataformaAndroid {
   /// Lanza [PlatformException] si el archivo no es una fuente.
   Future<String?> elegirFuente() => _canal.invokeMethod<String>('elegirFuente');
 
+  /// Deja elegir con el selector del sistema dónde guardar el archivo
+  /// [ruta] (con el nombre propuesto [nombre]) y lo copia ahí. Devuelve
+  /// false si se canceló. Lanza [PlatformException] si la copia falla.
+  Future<bool> guardarDocumento({
+    required String ruta,
+    required String nombre,
+  }) async =>
+      await _canal.invokeMethod<bool>('guardarDocumento', {
+        'ruta': ruta,
+        'nombre': nombre,
+      }) ??
+      false;
+
+  /// Deja elegir un archivo con el selector del sistema y devuelve la ruta
+  /// de una copia en la caché de la app, o null si se canceló. Lanza
+  /// [PlatformException] si no se pudo leer.
+  Future<String?> abrirDocumento() =>
+      _canal.invokeMethod<String>('abrirDocumento');
+
   /// Si hay conexión a internet y si es por Wi-Fi (o cualquier red sin
   /// límite de datos).
   Future<({bool conectada, bool wifi})> estadoRed() async {

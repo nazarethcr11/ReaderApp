@@ -1,0 +1,2290 @@
+{
+  "_meta": {
+    "description": "This file contains a serialized version of schema entities for drift.",
+    "version": "1.3.0"
+  },
+  "options": {
+    "store_date_time_values_as_text": false
+  },
+  "entities": [
+    {
+      "id": 0,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "libros",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "PRIMARY KEY AUTOINCREMENT",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "PRIMARY KEY AUTOINCREMENT"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
+            "name": "ruta",
+            "getter_name": "ruta",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "carpeta",
+            "getter_name": "carpeta",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "nombre_archivo",
+            "getter_name": "nombreArchivo",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "formato",
+            "getter_name": "formato",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const EnumNameConverter<FormatoLibro>(FormatoLibro.values)",
+              "dart_type_name": "FormatoLibro"
+            }
+          },
+          {
+            "name": "tamano",
+            "getter_name": "tamano",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "modificado_ms",
+            "getter_name": "modificadoMs",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "hash_parcial",
+            "getter_name": "hashParcial",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "titulo",
+            "getter_name": "titulo",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "autor",
+            "getter_name": "autor",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "ruta_portada",
+            "getter_name": "rutaPortada",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "portada_pendiente",
+            "getter_name": "portadaPendiente",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"portada_pendiente\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"portada_pendiente\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "anadido_en",
+            "getter_name": "anadidoEn",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('CAST(strftime(\\'%s\\', CURRENT_TIMESTAMP) AS INTEGER)')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "ultima_lectura",
+            "getter_name": "ultimaLectura",
+            "moor_type": "dateTime",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "ajustes_propios",
+            "getter_name": "ajustesPropios",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "estado",
+            "getter_name": "estado",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const EnumNameConverter<EstadoLectura>(EstadoLectura.values)",
+              "dart_type_name": "EstadoLectura"
+            }
+          },
+          {
+            "name": "puntaje",
+            "getter_name": "puntaje",
+            "moor_type": "double",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "puntaje",
+                        "tag": "puntaje"
+                      },
+                      ").isBetweenValues(1,5)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "titulo_personalizado",
+            "getter_name": "tituloPersonalizado",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "autor_personalizado",
+            "getter_name": "autorPersonalizado",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "ruta_portada_personalizada",
+            "getter_name": "rutaPortadaPersonalizada",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "numero_paginas",
+            "getter_name": "numeroPaginas",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "isbn",
+            "getter_name": "isbn",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "favorito",
+            "getter_name": "favorito",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"favorito\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"favorito\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "quitado",
+            "getter_name": "quitado",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"quitado\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"quitado\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "no_disponible_desde",
+            "getter_name": "noDisponibleDesde",
+            "moor_type": "dateTime",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "marcas",
+            "getter_name": "marcas",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('\\'{}\\'')",
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": []
+      }
+    },
+    {
+      "id": 1,
+      "references": [
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 0,
+        "references_in_body": [
+          0
+        ],
+        "name": "libros_marca_estado",
+        "sql": "CREATE TRIGGER libros_marca_estado AFTER UPDATE OF estado ON libros\nWHEN OLD.estado IS NOT NEW.estado AND OLD.marcas IS NEW.marcas\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.estado',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 2,
+      "references": [
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 0,
+        "references_in_body": [
+          0
+        ],
+        "name": "libros_marca_puntaje",
+        "sql": "CREATE TRIGGER libros_marca_puntaje AFTER UPDATE OF puntaje ON libros\nWHEN OLD.puntaje IS NOT NEW.puntaje AND OLD.marcas IS NEW.marcas\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.puntaje',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 3,
+      "references": [
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 0,
+        "references_in_body": [
+          0
+        ],
+        "name": "libros_marca_favorito",
+        "sql": "CREATE TRIGGER libros_marca_favorito AFTER UPDATE OF favorito ON libros\nWHEN OLD.favorito IS NOT NEW.favorito AND OLD.marcas IS NEW.marcas\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.favorito',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 4,
+      "references": [
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 0,
+        "references_in_body": [
+          0
+        ],
+        "name": "libros_marca_titulo",
+        "sql": "CREATE TRIGGER libros_marca_titulo AFTER UPDATE OF titulo_personalizado ON libros\nWHEN OLD.titulo_personalizado IS NOT NEW.titulo_personalizado\n  AND OLD.marcas IS NEW.marcas\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.tituloPersonalizado',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 5,
+      "references": [
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 0,
+        "references_in_body": [
+          0
+        ],
+        "name": "libros_marca_autor",
+        "sql": "CREATE TRIGGER libros_marca_autor AFTER UPDATE OF autor_personalizado ON libros\nWHEN OLD.autor_personalizado IS NOT NEW.autor_personalizado\n  AND OLD.marcas IS NEW.marcas\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.autorPersonalizado',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 6,
+      "references": [
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 0,
+        "references_in_body": [
+          0
+        ],
+        "name": "libros_marca_portada",
+        "sql": "CREATE TRIGGER libros_marca_portada\nAFTER UPDATE OF ruta_portada_personalizada ON libros\nWHEN OLD.ruta_portada_personalizada IS NOT NEW.ruta_portada_personalizada\n  AND OLD.marcas IS NEW.marcas\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.portada',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 7,
+      "references": [
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 0,
+        "references_in_body": [
+          0
+        ],
+        "name": "libros_marca_paginas",
+        "sql": "CREATE TRIGGER libros_marca_paginas AFTER UPDATE OF numero_paginas ON libros\nWHEN OLD.numero_paginas IS NOT NEW.numero_paginas AND OLD.marcas IS NEW.marcas\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.numeroPaginas',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 8,
+      "references": [
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 0,
+        "references_in_body": [
+          0
+        ],
+        "name": "libros_marca_isbn",
+        "sql": "CREATE TRIGGER libros_marca_isbn AFTER UPDATE OF isbn ON libros\nWHEN OLD.isbn IS NOT NEW.isbn AND OLD.marcas IS NEW.marcas\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.isbn',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 9,
+      "references": [
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 0,
+        "references_in_body": [
+          0
+        ],
+        "name": "libros_marca_ajustes",
+        "sql": "CREATE TRIGGER libros_marca_ajustes AFTER UPDATE OF ajustes_propios ON libros\nWHEN OLD.ajustes_propios IS NOT NEW.ajustes_propios AND OLD.marcas IS NEW.marcas\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.ajustesPropios',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 10,
+      "references": [
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 0,
+        "references_in_body": [
+          0
+        ],
+        "name": "libros_marca_quitado",
+        "sql": "CREATE TRIGGER libros_marca_quitado AFTER UPDATE OF quitado ON libros\nWHEN OLD.quitado IS NOT NEW.quitado AND OLD.marcas IS NEW.marcas\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.quitado',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 11,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "categorias",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "PRIMARY KEY AUTOINCREMENT",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "PRIMARY KEY AUTOINCREMENT"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
+            "name": "nombre",
+            "getter_name": "nombre",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "clave",
+            "getter_name": "clave",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "origen",
+            "getter_name": "origen",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('\\'manual\\'')",
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const EnumNameConverter<OrigenCategoria>(OrigenCategoria.values)",
+              "dart_type_name": "OrigenCategoria"
+            }
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": []
+      }
+    },
+    {
+      "id": 12,
+      "references": [
+        0,
+        11
+      ],
+      "type": "table",
+      "data": {
+        "name": "libros_categorias",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "libro_id",
+            "getter_name": "libroId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES libros (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES libros (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "libros",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "categoria_id",
+            "getter_name": "categoriaId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES categorias (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES categorias (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "categorias",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "libro_id",
+          "categoria_id"
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "references": [
+        12,
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 12,
+        "references_in_body": [
+          12,
+          0
+        ],
+        "name": "libros_categorias_alta",
+        "sql": "CREATE TRIGGER libros_categorias_alta AFTER INSERT ON libros_categorias\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.categorias',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.libro_id;\nEND;"
+      }
+    },
+    {
+      "id": 14,
+      "references": [
+        12,
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 12,
+        "references_in_body": [
+          12,
+          0
+        ],
+        "name": "libros_categorias_baja",
+        "sql": "CREATE TRIGGER libros_categorias_baja AFTER DELETE ON libros_categorias\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.categorias',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = OLD.libro_id;\nEND;"
+      }
+    },
+    {
+      "id": 15,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "colecciones",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "PRIMARY KEY AUTOINCREMENT",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "PRIMARY KEY AUTOINCREMENT"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
+            "name": "nombre",
+            "getter_name": "nombre",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "clave",
+            "getter_name": "clave",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "creada_en",
+            "getter_name": "creadaEn",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('CAST(strftime(\\'%s\\', CURRENT_TIMESTAMP) AS INTEGER)')",
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": []
+      }
+    },
+    {
+      "id": 16,
+      "references": [
+        0,
+        15
+      ],
+      "type": "table",
+      "data": {
+        "name": "libros_colecciones",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "libro_id",
+            "getter_name": "libroId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES libros (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES libros (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "libros",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "coleccion_id",
+            "getter_name": "coleccionId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES colecciones (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES colecciones (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "colecciones",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "libro_id",
+          "coleccion_id"
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "references": [
+        16,
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 16,
+        "references_in_body": [
+          16,
+          0
+        ],
+        "name": "libros_colecciones_alta",
+        "sql": "CREATE TRIGGER libros_colecciones_alta AFTER INSERT ON libros_colecciones\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.colecciones',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = NEW.libro_id;\nEND;"
+      }
+    },
+    {
+      "id": 18,
+      "references": [
+        16,
+        0
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 16,
+        "references_in_body": [
+          16,
+          0
+        ],
+        "name": "libros_colecciones_baja",
+        "sql": "CREATE TRIGGER libros_colecciones_baja AFTER DELETE ON libros_colecciones\nBEGIN\n  UPDATE libros SET marcas = json_set(marcas, '$.colecciones',\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))\n  WHERE id = OLD.libro_id;\nEND;"
+      }
+    },
+    {
+      "id": 19,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "periodos_lectura",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "PRIMARY KEY AUTOINCREMENT",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "PRIMARY KEY AUTOINCREMENT"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
+            "name": "libro_id",
+            "getter_name": "libroId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES libros (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES libros (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "libros",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "inicio",
+            "getter_name": "inicio",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "fin",
+            "getter_name": "fin",
+            "moor_type": "dateTime",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "fin",
+                        "tag": "fin"
+                      },
+                      ").isBiggerOrEqual(",
+                      {
+                        "lexeme": "inicio",
+                        "tag": "inicio"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "es_relectura",
+            "getter_name": "esRelectura",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"es_relectura\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"es_relectura\" IN (0, 1))"
+            },
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "nota",
+            "getter_name": "nota",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "uuid",
+            "getter_name": "uuid",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": "const CustomExpression('lower(hex(randomblob(16)))')",
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "actualizado_ms",
+            "getter_name": "actualizadoMs",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('CAST((julianday(\\'now\\') - 2440587.5)* 86400000 AS INTEGER)')",
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": []
+      }
+    },
+    {
+      "id": 20,
+      "references": [
+        19
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 19,
+        "references_in_body": [
+          19
+        ],
+        "name": "periodos_actualizado",
+        "sql": "CREATE TRIGGER periodos_actualizado AFTER UPDATE ON periodos_lectura\nWHEN OLD.actualizado_ms IS NEW.actualizado_ms\nBEGIN\n  UPDATE periodos_lectura SET actualizado_ms =\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 21,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "borrados",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "tabla",
+            "getter_name": "tabla",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "clave",
+            "getter_name": "clave",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "borrado_ms",
+            "getter_name": "borradoMs",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "tabla",
+          "clave"
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "references": [
+        19,
+        0,
+        21
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 19,
+        "references_in_body": [
+          19,
+          0,
+          21
+        ],
+        "name": "periodos_borrado",
+        "sql": "CREATE TRIGGER periodos_borrado AFTER DELETE ON periodos_lectura\nWHEN EXISTS (SELECT 1 FROM libros WHERE id = OLD.libro_id)\nBEGIN\n  INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms)\n  VALUES ('periodos', OLD.uuid,\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));\nEND;"
+      }
+    },
+    {
+      "id": 23,
+      "references": [
+        19,
+        21
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 19,
+        "references_in_body": [
+          19,
+          21
+        ],
+        "name": "periodos_repuesto",
+        "sql": "CREATE TRIGGER periodos_repuesto AFTER INSERT ON periodos_lectura\nBEGIN\n  DELETE FROM borrados WHERE tabla = 'periodos' AND clave = NEW.uuid;\nEND;"
+      }
+    },
+    {
+      "id": 24,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "anotaciones",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "PRIMARY KEY AUTOINCREMENT",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "PRIMARY KEY AUTOINCREMENT"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
+            "name": "libro_id",
+            "getter_name": "libroId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES libros (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES libros (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "libros",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "tipo",
+            "getter_name": "tipo",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const EnumNameConverter<TipoAnotacion>(TipoAnotacion.values)",
+              "dart_type_name": "TipoAnotacion"
+            }
+          },
+          {
+            "name": "localizador",
+            "getter_name": "localizador",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "texto",
+            "getter_name": "texto",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "nota",
+            "getter_name": "nota",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "color",
+            "getter_name": "color",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "creada_en",
+            "getter_name": "creadaEn",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('CAST(strftime(\\'%s\\', CURRENT_TIMESTAMP) AS INTEGER)')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "uuid",
+            "getter_name": "uuid",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": "const CustomExpression('lower(hex(randomblob(16)))')",
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "actualizado_ms",
+            "getter_name": "actualizadoMs",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('CAST((julianday(\\'now\\') - 2440587.5)* 86400000 AS INTEGER)')",
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": []
+      }
+    },
+    {
+      "id": 25,
+      "references": [
+        24
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 24,
+        "references_in_body": [
+          24
+        ],
+        "name": "anotaciones_actualizado",
+        "sql": "CREATE TRIGGER anotaciones_actualizado AFTER UPDATE ON anotaciones\nWHEN OLD.actualizado_ms IS NEW.actualizado_ms\nBEGIN\n  UPDATE anotaciones SET actualizado_ms =\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)\n  WHERE id = NEW.id;\nEND;"
+      }
+    },
+    {
+      "id": 26,
+      "references": [
+        24,
+        0,
+        21
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 24,
+        "references_in_body": [
+          24,
+          0,
+          21
+        ],
+        "name": "anotaciones_borrado",
+        "sql": "CREATE TRIGGER anotaciones_borrado AFTER DELETE ON anotaciones\nWHEN EXISTS (SELECT 1 FROM libros WHERE id = OLD.libro_id)\nBEGIN\n  INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms)\n  VALUES ('anotaciones', OLD.uuid,\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));\nEND;"
+      }
+    },
+    {
+      "id": 27,
+      "references": [
+        24,
+        21
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 24,
+        "references_in_body": [
+          24,
+          21
+        ],
+        "name": "anotaciones_repuesta",
+        "sql": "CREATE TRIGGER anotaciones_repuesta AFTER INSERT ON anotaciones\nBEGIN\n  DELETE FROM borrados WHERE tabla = 'anotaciones' AND clave = NEW.uuid;\nEND;"
+      }
+    },
+    {
+      "id": 28,
+      "references": [
+        15,
+        21
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 15,
+        "references_in_body": [
+          15,
+          21
+        ],
+        "name": "colecciones_borrado",
+        "sql": "CREATE TRIGGER colecciones_borrado AFTER DELETE ON colecciones\nBEGIN\n  INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms)\n  VALUES ('colecciones', OLD.clave,\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));\nEND;"
+      }
+    },
+    {
+      "id": 29,
+      "references": [
+        15,
+        21
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 15,
+        "references_in_body": [
+          15,
+          21
+        ],
+        "name": "colecciones_alta",
+        "sql": "CREATE TRIGGER colecciones_alta AFTER INSERT ON colecciones\nBEGIN\n  DELETE FROM borrados WHERE tabla = 'colecciones' AND clave = NEW.clave;\nEND;"
+      }
+    },
+    {
+      "id": 30,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "metas_lectura",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "anio",
+            "getter_name": "anio",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "meta",
+            "getter_name": "meta",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "meta",
+                        "tag": "meta"
+                      },
+                      ").isBiggerThanValue(0)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "actualizado_ms",
+            "getter_name": "actualizadoMs",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "anio"
+        ]
+      }
+    },
+    {
+      "id": 31,
+      "references": [
+        30,
+        21
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 30,
+        "references_in_body": [
+          30,
+          21
+        ],
+        "name": "metas_borrado",
+        "sql": "CREATE TRIGGER metas_borrado AFTER DELETE ON metas_lectura\nBEGIN\n  INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms)\n  VALUES ('metas', CAST(OLD.anio AS TEXT),\n    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));\nEND;"
+      }
+    },
+    {
+      "id": 32,
+      "references": [
+        30,
+        21
+      ],
+      "type": "trigger",
+      "data": {
+        "on": 30,
+        "references_in_body": [
+          30,
+          21
+        ],
+        "name": "metas_alta",
+        "sql": "CREATE TRIGGER metas_alta AFTER INSERT ON metas_lectura\nBEGIN\n  DELETE FROM borrados WHERE tabla = 'metas' AND clave = CAST(NEW.anio AS TEXT);\nEND;"
+      }
+    },
+    {
+      "id": 33,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "carpetas",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "PRIMARY KEY AUTOINCREMENT",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "PRIMARY KEY AUTOINCREMENT"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
+            "name": "uri",
+            "getter_name": "uri",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          },
+          {
+            "name": "nombre",
+            "getter_name": "nombre",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "anadida_en",
+            "getter_name": "anadidaEn",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('CAST(strftime(\\'%s\\', CURRENT_TIMESTAMP) AS INTEGER)')",
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": []
+      }
+    },
+    {
+      "id": 34,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "preferencias",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "clave",
+            "getter_name": "clave",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "valor",
+            "getter_name": "valor",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "clave"
+        ]
+      }
+    },
+    {
+      "id": 35,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "sesiones_lectura",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "PRIMARY KEY AUTOINCREMENT",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "PRIMARY KEY AUTOINCREMENT"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              "auto-increment"
+            ]
+          },
+          {
+            "name": "libro_id",
+            "getter_name": "libroId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES libros (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES libros (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "libros",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "inicio",
+            "getter_name": "inicio",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "segundos",
+            "getter_name": "segundos",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "unidades",
+            "getter_name": "unidades",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "uuid",
+            "getter_name": "uuid",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "UNIQUE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "UNIQUE"
+            },
+            "default_dart": "const CustomExpression('lower(hex(randomblob(16)))')",
+            "default_client_dart": null,
+            "dsl_features": [
+              "unique"
+            ]
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": []
+      }
+    },
+    {
+      "id": 36,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "progreso_lectura",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "libro_id",
+            "getter_name": "libroId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES libros (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES libros (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "libros",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "posicion",
+            "getter_name": "posicion",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "progreso",
+            "getter_name": "progreso",
+            "moor_type": "double",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('0.0')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "actualizado_en",
+            "getter_name": "actualizadoEn",
+            "moor_type": "dateTime",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('CAST(strftime(\\'%s\\', CURRENT_TIMESTAMP) AS INTEGER)')",
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "libro_id"
+        ]
+      }
+    },
+    {
+      "id": 37,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "datos_pendientes",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "hash",
+            "getter_name": "hash",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "datos",
+            "getter_name": "datos",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "recibido_ms",
+            "getter_name": "recibidoMs",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "explicit_pk": [
+          "hash"
+        ]
+      }
+    },
+    {
+      "id": 38,
+      "references": [
+        0
+      ],
+      "type": "index",
+      "data": {
+        "on": 0,
+        "name": "libros_formato",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "formato",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 39,
+      "references": [
+        0
+      ],
+      "type": "index",
+      "data": {
+        "on": 0,
+        "name": "libros_estado",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "estado",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 40,
+      "references": [
+        0
+      ],
+      "type": "index",
+      "data": {
+        "on": 0,
+        "name": "libros_favorito",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "favorito",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 41,
+      "references": [
+        0
+      ],
+      "type": "index",
+      "data": {
+        "on": 0,
+        "name": "libros_anadido_en",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "anadido_en",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 42,
+      "references": [
+        0
+      ],
+      "type": "index",
+      "data": {
+        "on": 0,
+        "name": "libros_ultima_lectura",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "ultima_lectura",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 43,
+      "references": [
+        19
+      ],
+      "type": "index",
+      "data": {
+        "on": 19,
+        "name": "periodos_lectura_libro",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "libro_id",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 44,
+      "references": [
+        19
+      ],
+      "type": "index",
+      "data": {
+        "on": 19,
+        "name": "periodos_lectura_abierto",
+        "sql": "CREATE UNIQUE INDEX periodos_lectura_abierto ON periodos_lectura (libro_id) WHERE fin IS NULL",
+        "unique": true,
+        "columns": []
+      }
+    }
+  ],
+  "fixed_sql": [
+    {
+      "name": "libros",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"libros\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"ruta\" TEXT NOT NULL UNIQUE, \"carpeta\" TEXT NOT NULL, \"nombre_archivo\" TEXT NOT NULL, \"formato\" TEXT NOT NULL, \"tamano\" INTEGER NOT NULL, \"modificado_ms\" INTEGER NOT NULL, \"hash_parcial\" TEXT NULL, \"titulo\" TEXT NOT NULL, \"autor\" TEXT NULL, \"ruta_portada\" TEXT NULL, \"portada_pendiente\" INTEGER NOT NULL DEFAULT 0 CHECK (\"portada_pendiente\" IN (0, 1)), \"anadido_en\" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)), \"ultima_lectura\" INTEGER NULL, \"ajustes_propios\" TEXT NULL, \"estado\" TEXT NULL, \"puntaje\" REAL NULL CHECK(\"puntaje\" BETWEEN 1.0 AND 5.0), \"titulo_personalizado\" TEXT NULL, \"autor_personalizado\" TEXT NULL, \"ruta_portada_personalizada\" TEXT NULL, \"numero_paginas\" INTEGER NULL, \"isbn\" TEXT NULL, \"favorito\" INTEGER NOT NULL DEFAULT 0 CHECK (\"favorito\" IN (0, 1)), \"quitado\" INTEGER NOT NULL DEFAULT 0 CHECK (\"quitado\" IN (0, 1)), \"no_disponible_desde\" INTEGER NULL, \"marcas\" TEXT NOT NULL DEFAULT '{}');"
+        }
+      ]
+    },
+    {
+      "name": "libros_marca_estado",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_marca_estado AFTER UPDATE OF estado ON libros WHEN OLD.estado IS NOT NEW.estado AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, '$.estado', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_marca_puntaje",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_marca_puntaje AFTER UPDATE OF puntaje ON libros WHEN OLD.puntaje IS NOT NEW.puntaje AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, '$.puntaje', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_marca_favorito",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_marca_favorito AFTER UPDATE OF favorito ON libros WHEN OLD.favorito IS NOT NEW.favorito AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, '$.favorito', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_marca_titulo",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_marca_titulo AFTER UPDATE OF titulo_personalizado ON libros WHEN OLD.titulo_personalizado IS NOT NEW.titulo_personalizado AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, '$.tituloPersonalizado', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_marca_autor",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_marca_autor AFTER UPDATE OF autor_personalizado ON libros WHEN OLD.autor_personalizado IS NOT NEW.autor_personalizado AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, '$.autorPersonalizado', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_marca_portada",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_marca_portada AFTER UPDATE OF ruta_portada_personalizada ON libros WHEN OLD.ruta_portada_personalizada IS NOT NEW.ruta_portada_personalizada AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, '$.portada', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_marca_paginas",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_marca_paginas AFTER UPDATE OF numero_paginas ON libros WHEN OLD.numero_paginas IS NOT NEW.numero_paginas AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, '$.numeroPaginas', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_marca_isbn",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_marca_isbn AFTER UPDATE OF isbn ON libros WHEN OLD.isbn IS NOT NEW.isbn AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, '$.isbn', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_marca_ajustes",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_marca_ajustes AFTER UPDATE OF ajustes_propios ON libros WHEN OLD.ajustes_propios IS NOT NEW.ajustes_propios AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, '$.ajustesPropios', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_marca_quitado",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_marca_quitado AFTER UPDATE OF quitado ON libros WHEN OLD.quitado IS NOT NEW.quitado AND OLD.marcas IS NEW.marcas BEGIN UPDATE libros SET marcas = json_set(marcas, '$.quitado', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "categorias",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"categorias\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"nombre\" TEXT NOT NULL, \"clave\" TEXT NOT NULL UNIQUE, \"origen\" TEXT NOT NULL DEFAULT 'manual');"
+        }
+      ]
+    },
+    {
+      "name": "libros_categorias",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"libros_categorias\" (\"libro_id\" INTEGER NOT NULL REFERENCES libros (id) ON DELETE CASCADE, \"categoria_id\" INTEGER NOT NULL REFERENCES categorias (id) ON DELETE CASCADE, PRIMARY KEY (\"libro_id\", \"categoria_id\"));"
+        }
+      ]
+    },
+    {
+      "name": "libros_categorias_alta",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_categorias_alta AFTER INSERT ON libros_categorias BEGIN UPDATE libros SET marcas = json_set(marcas, '$.categorias', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.libro_id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_categorias_baja",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_categorias_baja AFTER DELETE ON libros_categorias BEGIN UPDATE libros SET marcas = json_set(marcas, '$.categorias', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = OLD.libro_id;END"
+        }
+      ]
+    },
+    {
+      "name": "colecciones",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"colecciones\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"nombre\" TEXT NOT NULL UNIQUE, \"clave\" TEXT NOT NULL UNIQUE, \"creada_en\" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)));"
+        }
+      ]
+    },
+    {
+      "name": "libros_colecciones",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"libros_colecciones\" (\"libro_id\" INTEGER NOT NULL REFERENCES libros (id) ON DELETE CASCADE, \"coleccion_id\" INTEGER NOT NULL REFERENCES colecciones (id) ON DELETE CASCADE, PRIMARY KEY (\"libro_id\", \"coleccion_id\"));"
+        }
+      ]
+    },
+    {
+      "name": "libros_colecciones_alta",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_colecciones_alta AFTER INSERT ON libros_colecciones BEGIN UPDATE libros SET marcas = json_set(marcas, '$.colecciones', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = NEW.libro_id;END"
+        }
+      ]
+    },
+    {
+      "name": "libros_colecciones_baja",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER libros_colecciones_baja AFTER DELETE ON libros_colecciones BEGIN UPDATE libros SET marcas = json_set(marcas, '$.colecciones', CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER)) WHERE id = OLD.libro_id;END"
+        }
+      ]
+    },
+    {
+      "name": "periodos_lectura",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"periodos_lectura\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"libro_id\" INTEGER NOT NULL REFERENCES libros (id) ON DELETE CASCADE, \"inicio\" INTEGER NOT NULL, \"fin\" INTEGER NULL CHECK(\"fin\" >= \"inicio\"), \"es_relectura\" INTEGER NOT NULL DEFAULT 0 CHECK (\"es_relectura\" IN (0, 1)), \"nota\" TEXT NULL, \"uuid\" TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))) UNIQUE, \"actualizado_ms\" INTEGER NOT NULL DEFAULT (CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)));"
+        }
+      ]
+    },
+    {
+      "name": "periodos_actualizado",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER periodos_actualizado AFTER UPDATE ON periodos_lectura WHEN OLD.actualizado_ms IS NEW.actualizado_ms BEGIN UPDATE periodos_lectura SET actualizado_ms = CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "borrados",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"borrados\" (\"tabla\" TEXT NOT NULL, \"clave\" TEXT NOT NULL, \"borrado_ms\" INTEGER NOT NULL, PRIMARY KEY (\"tabla\", \"clave\"));"
+        }
+      ]
+    },
+    {
+      "name": "periodos_borrado",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER periodos_borrado AFTER DELETE ON periodos_lectura WHEN EXISTS (SELECT 1 FROM libros WHERE id = OLD.libro_id) BEGIN INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms) VALUES ('periodos', OLD.uuid, CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER));END"
+        }
+      ]
+    },
+    {
+      "name": "periodos_repuesto",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER periodos_repuesto AFTER INSERT ON periodos_lectura BEGIN DELETE FROM borrados WHERE tabla = 'periodos' AND clave = NEW.uuid;END"
+        }
+      ]
+    },
+    {
+      "name": "anotaciones",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"anotaciones\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"libro_id\" INTEGER NOT NULL REFERENCES libros (id) ON DELETE CASCADE, \"tipo\" TEXT NOT NULL, \"localizador\" TEXT NOT NULL, \"texto\" TEXT NULL, \"nota\" TEXT NULL, \"color\" INTEGER NULL, \"creada_en\" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)), \"uuid\" TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))) UNIQUE, \"actualizado_ms\" INTEGER NOT NULL DEFAULT (CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)));"
+        }
+      ]
+    },
+    {
+      "name": "anotaciones_actualizado",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER anotaciones_actualizado AFTER UPDATE ON anotaciones WHEN OLD.actualizado_ms IS NEW.actualizado_ms BEGIN UPDATE anotaciones SET actualizado_ms = CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER) WHERE id = NEW.id;END"
+        }
+      ]
+    },
+    {
+      "name": "anotaciones_borrado",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER anotaciones_borrado AFTER DELETE ON anotaciones WHEN EXISTS (SELECT 1 FROM libros WHERE id = OLD.libro_id) BEGIN INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms) VALUES ('anotaciones', OLD.uuid, CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER));END"
+        }
+      ]
+    },
+    {
+      "name": "anotaciones_repuesta",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER anotaciones_repuesta AFTER INSERT ON anotaciones BEGIN DELETE FROM borrados WHERE tabla = 'anotaciones' AND clave = NEW.uuid;END"
+        }
+      ]
+    },
+    {
+      "name": "colecciones_borrado",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER colecciones_borrado AFTER DELETE ON colecciones BEGIN INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms) VALUES ('colecciones', OLD.clave, CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER));END"
+        }
+      ]
+    },
+    {
+      "name": "colecciones_alta",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER colecciones_alta AFTER INSERT ON colecciones BEGIN DELETE FROM borrados WHERE tabla = 'colecciones' AND clave = NEW.clave;END"
+        }
+      ]
+    },
+    {
+      "name": "metas_lectura",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"metas_lectura\" (\"anio\" INTEGER NOT NULL, \"meta\" INTEGER NOT NULL CHECK(\"meta\" > 0), \"actualizado_ms\" INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (\"anio\"));"
+        }
+      ]
+    },
+    {
+      "name": "metas_borrado",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER metas_borrado AFTER DELETE ON metas_lectura BEGIN INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms) VALUES ('metas', CAST(OLD.anio AS TEXT), CAST((julianday('now') - 2440587.5)* 86400000 AS INTEGER));END"
+        }
+      ]
+    },
+    {
+      "name": "metas_alta",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TRIGGER metas_alta AFTER INSERT ON metas_lectura BEGIN DELETE FROM borrados WHERE tabla = 'metas' AND clave = CAST(NEW.anio AS TEXT);END"
+        }
+      ]
+    },
+    {
+      "name": "carpetas",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"carpetas\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"uri\" TEXT NOT NULL UNIQUE, \"nombre\" TEXT NOT NULL, \"anadida_en\" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)));"
+        }
+      ]
+    },
+    {
+      "name": "preferencias",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"preferencias\" (\"clave\" TEXT NOT NULL, \"valor\" TEXT NOT NULL, PRIMARY KEY (\"clave\"));"
+        }
+      ]
+    },
+    {
+      "name": "sesiones_lectura",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"sesiones_lectura\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"libro_id\" INTEGER NOT NULL REFERENCES libros (id) ON DELETE CASCADE, \"inicio\" INTEGER NOT NULL, \"segundos\" INTEGER NOT NULL, \"unidades\" INTEGER NOT NULL, \"uuid\" TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))) UNIQUE);"
+        }
+      ]
+    },
+    {
+      "name": "progreso_lectura",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"progreso_lectura\" (\"libro_id\" INTEGER NOT NULL REFERENCES libros (id) ON DELETE CASCADE, \"posicion\" TEXT NOT NULL, \"progreso\" REAL NOT NULL DEFAULT 0.0, \"actualizado_en\" INTEGER NOT NULL DEFAULT (CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)), PRIMARY KEY (\"libro_id\"));"
+        }
+      ]
+    },
+    {
+      "name": "datos_pendientes",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"datos_pendientes\" (\"hash\" TEXT NOT NULL, \"datos\" TEXT NOT NULL, \"recibido_ms\" INTEGER NOT NULL, PRIMARY KEY (\"hash\"));"
+        }
+      ]
+    },
+    {
+      "name": "libros_formato",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX libros_formato ON libros (formato)"
+        }
+      ]
+    },
+    {
+      "name": "libros_estado",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX libros_estado ON libros (estado)"
+        }
+      ]
+    },
+    {
+      "name": "libros_favorito",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX libros_favorito ON libros (favorito)"
+        }
+      ]
+    },
+    {
+      "name": "libros_anadido_en",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX libros_anadido_en ON libros (anadido_en)"
+        }
+      ]
+    },
+    {
+      "name": "libros_ultima_lectura",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX libros_ultima_lectura ON libros (ultima_lectura)"
+        }
+      ]
+    },
+    {
+      "name": "periodos_lectura_libro",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX periodos_lectura_libro ON periodos_lectura (libro_id)"
+        }
+      ]
+    },
+    {
+      "name": "periodos_lectura_abierto",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE UNIQUE INDEX periodos_lectura_abierto ON periodos_lectura (libro_id) WHERE fin IS NULL"
+        }
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import '../../features/onboarding/presentation/permiso_denegado_screen.dart';
 import '../../features/reader/presentation/archivo_recibido_screen.dart';
 import '../../features/seguimiento/presentation/estadisticas_screen.dart';
 import '../../features/reader/presentation/lector_screen.dart';
+import '../../features/respaldo/presentation/respaldo_screen.dart';
 import '../../features/settings/presentation/ajustes_screen.dart';
 import '../storage/acceso_almacenamiento.dart';
 import '../storage/archivo_recibido.dart';
@@ -142,6 +143,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'no-disponibles',
                     builder: (context, state) => const NoDisponiblesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'respaldo',
+                    builder: (context, state) => const RespaldoScreen(),
                   ),
                 ],
               ),

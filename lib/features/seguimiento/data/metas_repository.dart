@@ -31,7 +31,11 @@ class MetasRepository {
     return _db
         .into(_db.metasLectura)
         .insertOnConflictUpdate(
-          MetasLecturaCompanion.insert(anio: Value(anio), meta: meta),
+          MetasLecturaCompanion.insert(
+            anio: Value(anio),
+            meta: meta,
+            actualizadoMs: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
         );
   }
 }

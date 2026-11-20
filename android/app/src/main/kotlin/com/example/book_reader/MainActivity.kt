@@ -39,6 +39,12 @@ class MainActivity : FlutterActivity() {
     /** Respuesta pendiente mientras se elige un archivo de fuente. */
     private var resultadoFuente: MethodChannel.Result? = null
 
+    /** Respuesta pendiente mientras se elige dónde guardar o qué abrir. */
+    private var resultadoDocumento: MethodChannel.Result? = null
+
+    /** Archivo que se copiará al documento que elija el usuario. */
+    private var rutaPorGuardar: String? = null
+
     /** El lector está abierto y quiere los botones de volumen. */
     private var capturarVolumen = false
 
@@ -74,6 +80,12 @@ class MainActivity : FlutterActivity() {
                     accionTexto(llamada.argument<String>("tipo"), llamada.argument<String>("texto"))
                 )
                 "elegirFuente" -> elegirFuente(resultado)
+                "guardarDocumento" -> guardarDocumento(
+                    llamada.argument<String>("ruta"),
+                    llamada.argument<String>("nombre"),
+                    resultado,
+                )
+                "abrirDocumento" -> abrirDocumento(resultado)
                 "estadoRed" -> resultado.success(estadoRed())
                 "compartirArchivo" -> resultado.success(
                     compartirArchivo(llamada.argument<String>("ruta"))
@@ -204,6 +216,10 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == CODIGO_ELEGIR_FUENTE) {
             alElegirFuente(resultCode, data)
+            return
+        }
+        if (requestCode == CODIGO_GUARDAR_DOCUMENTO || requestCode == CODIGO_ABRIR_DOCUMENTO) {
+            alElegirDocumento(requestCode, resultCode, data)
             return
         }
         if (requestCode != CODIGO_ELEGIR_CARPETA) {
@@ -374,6 +390,93 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /**
+     * Copia de seguridad: el usuario elige dónde guardar (Descargas, Drive…)
+     * con el selector del sistema y se copia ahí el archivo [ruta]. No hace
+     * falta ningún permiso de almacenamiento.
+     */
+    private fun guardarDocumento(ruta: String?, nombre: String?, resultado: MethodChannel.Result) {
+        if (ruta == null || !File(ruta).isFile) {
+            resultado.error("sin_archivo", "No se encontró el archivo que había que guardar.", null)
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, nombre ?: File(ruta).name)
+        lanzarSelectorDocumento(intent, CODIGO_GUARDAR_DOCUMENTO, resultado, ruta)
+    }
+
+    /** Elegir un archivo para importar; se copia a la caché y se devuelve su ruta. */
+    private fun abrirDocumento(resultado: MethodChannel.Result) {
+        // "*/*": según el gestor de archivos, un .json llega como
+        // application/json, text/plain u octet-stream.
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+        lanzarSelectorDocumento(intent, CODIGO_ABRIR_DOCUMENTO, resultado, null)
+    }
+
+    private fun lanzarSelectorDocumento(
+        intent: Intent,
+        codigo: Int,
+        resultado: MethodChannel.Result,
+        ruta: String?,
+    ) {
+        if (resultadoDocumento != null) {
+            resultado.error("ocupado", "Ya hay un selector de archivos abierto.", null)
+            return
+        }
+        try {
+            resultadoDocumento = resultado
+            rutaPorGuardar = ruta
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, codigo)
+        } catch (e: ActivityNotFoundException) {
+            resultadoDocumento = null
+            rutaPorGuardar = null
+            resultado.error("sin_selector", "El dispositivo no tiene selector de archivos.", null)
+        }
+    }
+
+    private fun alElegirDocumento(requestCode: Int, resultCode: Int, data: Intent?) {
+        val resultado = resultadoDocumento ?: return
+        val ruta = rutaPorGuardar
+        resultadoDocumento = null
+        rutaPorGuardar = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            resultado.success(null) // El usuario canceló.
+            return
+        }
+        // La copia puede tardar con archivos grandes o en la nube: fuera del
+        // hilo principal.
+        Thread {
+            try {
+                if (requestCode == CODIGO_GUARDAR_DOCUMENTO) {
+                    val salida = contentResolver.openOutputStream(uri, "wt")
+                        ?: throw java.io.IOException("No se pudo escribir el documento")
+                    salida.use { destino ->
+                        File(ruta!!).inputStream().use { origen -> origen.copyTo(destino) }
+                    }
+                    runOnUiThread { resultado.success(true) }
+                } else {
+                    val copia = File(cacheDir, "importar_respaldo.json")
+                    val entrada = contentResolver.openInputStream(uri)
+                        ?: throw java.io.IOException("No se pudo abrir el documento")
+                    entrada.use { origen ->
+                        copia.outputStream().use { destino -> origen.copyTo(destino) }
+                    }
+                    runOnUiThread { resultado.success(copia.absolutePath) }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    resultado.error("copia", "No se pudo copiar el archivo.", e.message)
+                }
+            }
+        }.start()
+    }
+
     private fun nombreDeCarpeta(uriArbol: Uri): String {
         val idDocumento = DocumentsContract.getTreeDocumentId(uriArbol)
         try {
@@ -405,5 +508,7 @@ class MainActivity : FlutterActivity() {
         const val CANAL = "milector/plataforma"
         const val CODIGO_ELEGIR_CARPETA = 4101
         const val CODIGO_ELEGIR_FUENTE = 4102
+        const val CODIGO_GUARDAR_DOCUMENTO = 4103
+        const val CODIGO_ABRIR_DOCUMENTO = 4104
     }
 }

@@ -165,8 +165,20 @@ void main() {
         db.periodosLectura,
       )..where((p) => p.id.equals(guardado.id))).getSingle();
       await periodos.eliminar(guardado.id);
+      expect(await db.select(db.borrados).get(), hasLength(1));
       await periodos.reponer(original);
-      expect(await db.select(db.periodosLectura).get(), [original]);
+      final repuesto = await db.select(db.periodosLectura).getSingle();
+      // Mismo período (id y uuid incluidos); solo cambia la hora de cambio,
+      // para que la reposición gane al borrado.
+      expect(
+        repuesto.copyWith(actualizadoMs: original.actualizadoMs),
+        original,
+      );
+      expect(
+        repuesto.actualizadoMs,
+        greaterThanOrEqualTo(original.actualizadoMs),
+      );
+      expect(await db.select(db.borrados).get(), isEmpty);
     });
   });
 

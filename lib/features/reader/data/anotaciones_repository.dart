@@ -41,6 +41,12 @@ class AnotacionesRepository {
         );
   }
 
+  Future<Anotacion> leer(int id) {
+    return (_db.select(
+      _db.anotaciones,
+    )..where((a) => a.id.equals(id))).getSingle();
+  }
+
   /// Cambia la nota y el color. Una nota vacía la borra.
   Future<void> actualizar(
     int id, {

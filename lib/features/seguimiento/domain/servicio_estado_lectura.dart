@@ -186,8 +186,13 @@ class ServicioEstadoLectura {
       await (_db.delete(
         _db.periodosLectura,
       )..where((p) => p.libroId.equals(id))).go();
+      // Mismos ids y uuid, con la hora de ahora (ver
+      // `PeriodosRepository.reponer`).
+      final ahora = DateTime.now().millisecondsSinceEpoch;
       for (final periodo in instantanea.periodos) {
-        await _db.into(_db.periodosLectura).insert(periodo);
+        await _db
+            .into(_db.periodosLectura)
+            .insert(periodo.copyWith(actualizadoMs: ahora));
       }
     });
   }

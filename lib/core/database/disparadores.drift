@@ -1,0 +1,208 @@
+-- Disparadores que preparan los datos para el respaldo y la sincronización
+-- (esquema v8). Se escriben en SQL para que ningún sitio que modifique los
+-- datos se olvide de registrar el cambio.
+--
+-- La hora es siempre la misma expresión que `ahoraMs` (app_database.dart):
+-- milisegundos desde 1970.
+--
+-- Truco común: si la propia sentencia fija la marca (`marcas` o
+-- `actualizado_ms`), el disparador no hace nada. Así, al aplicar un dato que
+-- viene de un respaldo, se escribe el valor junto con su hora original.
+import 'app_database.dart';
+
+-- ---------------------------------------------------------------------------
+-- libros.marcas: hora del último cambio de cada dato del usuario. Un
+-- disparador por columna: solo se activan si la sentencia la incluye.
+
+CREATE TRIGGER libros_marca_estado AFTER UPDATE OF estado ON libros
+WHEN OLD.estado IS NOT NEW.estado AND OLD.marcas IS NEW.marcas
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.estado',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER libros_marca_puntaje AFTER UPDATE OF puntaje ON libros
+WHEN OLD.puntaje IS NOT NEW.puntaje AND OLD.marcas IS NEW.marcas
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.puntaje',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER libros_marca_favorito AFTER UPDATE OF favorito ON libros
+WHEN OLD.favorito IS NOT NEW.favorito AND OLD.marcas IS NEW.marcas
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.favorito',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER libros_marca_titulo AFTER UPDATE OF titulo_personalizado ON libros
+WHEN OLD.titulo_personalizado IS NOT NEW.titulo_personalizado
+  AND OLD.marcas IS NEW.marcas
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.tituloPersonalizado',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER libros_marca_autor AFTER UPDATE OF autor_personalizado ON libros
+WHEN OLD.autor_personalizado IS NOT NEW.autor_personalizado
+  AND OLD.marcas IS NEW.marcas
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.autorPersonalizado',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER libros_marca_portada
+AFTER UPDATE OF ruta_portada_personalizada ON libros
+WHEN OLD.ruta_portada_personalizada IS NOT NEW.ruta_portada_personalizada
+  AND OLD.marcas IS NEW.marcas
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.portada',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER libros_marca_paginas AFTER UPDATE OF numero_paginas ON libros
+WHEN OLD.numero_paginas IS NOT NEW.numero_paginas AND OLD.marcas IS NEW.marcas
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.numeroPaginas',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER libros_marca_isbn AFTER UPDATE OF isbn ON libros
+WHEN OLD.isbn IS NOT NEW.isbn AND OLD.marcas IS NEW.marcas
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.isbn',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER libros_marca_ajustes AFTER UPDATE OF ajustes_propios ON libros
+WHEN OLD.ajustes_propios IS NOT NEW.ajustes_propios AND OLD.marcas IS NEW.marcas
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.ajustesPropios',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER libros_marca_quitado AFTER UPDATE OF quitado ON libros
+WHEN OLD.quitado IS NOT NEW.quitado AND OLD.marcas IS NEW.marcas
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.quitado',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.id;
+END;
+
+-- Las categorías y colecciones de un libro se tratan como una lista: gana
+-- la lista cambiada más recientemente. Al borrar el libro, el UPDATE no
+-- encuentra la fila y no hace nada.
+
+CREATE TRIGGER libros_categorias_alta AFTER INSERT ON libros_categorias
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.categorias',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.libro_id;
+END;
+
+CREATE TRIGGER libros_categorias_baja AFTER DELETE ON libros_categorias
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.categorias',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = OLD.libro_id;
+END;
+
+CREATE TRIGGER libros_colecciones_alta AFTER INSERT ON libros_colecciones
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.colecciones',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = NEW.libro_id;
+END;
+
+CREATE TRIGGER libros_colecciones_baja AFTER DELETE ON libros_colecciones
+BEGIN
+  UPDATE libros SET marcas = json_set(marcas, '$.colecciones',
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+  WHERE id = OLD.libro_id;
+END;
+
+-- ---------------------------------------------------------------------------
+-- Períodos y anotaciones: hora del último cambio y marca de borrado.
+--
+-- El borrado solo se registra si el libro sigue existiendo: borrar un libro
+-- del dispositivo (o purgar los no disponibles) elimina su historial en
+-- cascada, pero eso no debe borrarlo de los demás dispositivos ni de un
+-- respaldo. Volver a insertar algo borrado (deshacer) quita la marca.
+
+CREATE TRIGGER periodos_actualizado AFTER UPDATE ON periodos_lectura
+WHEN OLD.actualizado_ms IS NEW.actualizado_ms
+BEGIN
+  UPDATE periodos_lectura SET actualizado_ms =
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER periodos_borrado AFTER DELETE ON periodos_lectura
+WHEN EXISTS (SELECT 1 FROM libros WHERE id = OLD.libro_id)
+BEGIN
+  INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms)
+  VALUES ('periodos', OLD.uuid,
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));
+END;
+
+CREATE TRIGGER periodos_repuesto AFTER INSERT ON periodos_lectura
+BEGIN
+  DELETE FROM borrados WHERE tabla = 'periodos' AND clave = NEW.uuid;
+END;
+
+CREATE TRIGGER anotaciones_actualizado AFTER UPDATE ON anotaciones
+WHEN OLD.actualizado_ms IS NEW.actualizado_ms
+BEGIN
+  UPDATE anotaciones SET actualizado_ms =
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER anotaciones_borrado AFTER DELETE ON anotaciones
+WHEN EXISTS (SELECT 1 FROM libros WHERE id = OLD.libro_id)
+BEGIN
+  INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms)
+  VALUES ('anotaciones', OLD.uuid,
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));
+END;
+
+CREATE TRIGGER anotaciones_repuesta AFTER INSERT ON anotaciones
+BEGIN
+  DELETE FROM borrados WHERE tabla = 'anotaciones' AND clave = NEW.uuid;
+END;
+
+-- ---------------------------------------------------------------------------
+-- Colecciones (por la clave de su nombre) y metas (por año).
+
+CREATE TRIGGER colecciones_borrado AFTER DELETE ON colecciones
+BEGIN
+  INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms)
+  VALUES ('colecciones', OLD.clave,
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));
+END;
+
+CREATE TRIGGER colecciones_alta AFTER INSERT ON colecciones
+BEGIN
+  DELETE FROM borrados WHERE tabla = 'colecciones' AND clave = NEW.clave;
+END;
+
+CREATE TRIGGER metas_borrado AFTER DELETE ON metas_lectura
+BEGIN
+  INSERT OR REPLACE INTO borrados (tabla, clave, borrado_ms)
+  VALUES ('metas', CAST(OLD.anio AS TEXT),
+    CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));
+END;
+
+CREATE TRIGGER metas_alta AFTER INSERT ON metas_lectura
+BEGIN
+  DELETE FROM borrados WHERE tabla = 'metas' AND clave = CAST(NEW.anio AS TEXT);
+END;

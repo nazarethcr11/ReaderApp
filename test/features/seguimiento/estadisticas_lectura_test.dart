@@ -91,6 +91,7 @@ void main() {
         anadidoEn: DateTime(2026),
         favorito: false,
         quitado: false,
+        marcas: '{}',
       );
       expect(
         LibroLeido(

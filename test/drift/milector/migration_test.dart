@@ -11,6 +11,7 @@ import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
 import 'generated/schema_v7.dart' as v7;
+import 'generated/schema_v8.dart' as v8;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -556,5 +557,133 @@ void main() {
         },
       );
     });
+  });
+
+  test('v7 → v8 conserva el historial, da un uuid a cada fila y deja los '
+      'disparadores funcionando', () async {
+    const alta = 1762900000;
+    await verificador.testWithDataIntegrity(
+      oldVersion: 7,
+      newVersion: 8,
+      createOld: v7.DatabaseAtV7.new,
+      createNew: v8.DatabaseAtV8.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (lote, antigua) {
+        lote
+          ..insertAll(antigua.libros, [
+            for (final id in [1, 2])
+              v7.LibrosData(
+                id: id,
+                ruta: '/sdcard/Books/$id.epub',
+                carpeta: '/sdcard/Books',
+                nombreArchivo: '$id.epub',
+                formato: 'epub',
+                tamano: 1000,
+                modificadoMs: 1762000000000,
+                hashParcial: 'hash$id',
+                titulo: 'Libro $id',
+                portadaPendiente: 0,
+                anadidoEn: alta,
+                estado: 'terminado',
+                puntaje: 4.5,
+                favorito: 1,
+                quitado: 0,
+              ),
+          ])
+          ..insertAll(antigua.periodosLectura, const [
+            v7.PeriodosLecturaData(
+              id: 1,
+              libroId: 1,
+              inicio: alta,
+              fin: alta + 86400,
+              esRelectura: 0,
+              nota: 'Primera',
+            ),
+            v7.PeriodosLecturaData(
+              id: 2,
+              libroId: 1,
+              inicio: alta + 90000,
+              esRelectura: 1,
+            ),
+          ])
+          ..insertAll(antigua.anotaciones, const [
+            v7.AnotacionesData(
+              id: 1,
+              libroId: 1,
+              tipo: 'subrayado',
+              localizador: 'epubcfi(/6/4)',
+              texto: 'Frase',
+              nota: 'Nota',
+              color: 0xFFFFEB3B,
+              creadaEn: alta,
+            ),
+          ])
+          ..insertAll(antigua.sesionesLectura, const [
+            v7.SesionesLecturaData(
+              id: 1,
+              libroId: 1,
+              inicio: alta,
+              segundos: 600,
+              unidades: 12,
+            ),
+            v7.SesionesLecturaData(
+              id: 2,
+              libroId: 2,
+              inicio: alta,
+              segundos: 60,
+              unidades: 1,
+            ),
+          ])
+          ..insertAll(antigua.metasLectura, const [
+            v7.MetasLecturaData(anio: 2026, meta: 12),
+          ]);
+      },
+      validateItems: (nueva) async {
+        final libros = await nueva.select(nueva.libros).get();
+        expect([for (final l in libros) l.marcas], ['{}', '{}']);
+        expect([for (final l in libros) l.puntaje], [4.5, 4.5]);
+
+        final periodos = await nueva.select(nueva.periodosLectura).get();
+        expect(
+          [for (final p in periodos) (p.id, p.nota, p.actualizadoMs)],
+          [(1, 'Primera', 0), (2, null, 0)],
+        );
+        final anotaciones = await nueva.select(nueva.anotaciones).get();
+        expect(anotaciones.single.texto, 'Frase');
+        expect(anotaciones.single.actualizadoMs, 0);
+        final sesiones = await nueva.select(nueva.sesionesLectura).get();
+        expect([for (final s in sesiones) s.segundos], [600, 60]);
+        final metas = await nueva.select(nueva.metasLectura).get();
+        expect((metas.single.meta, metas.single.actualizadoMs), (12, 0));
+
+        // Un uuid distinto por fila, de 32 caracteres hexadecimales.
+        final uuids = [
+          for (final p in periodos) p.uuid,
+          for (final a in anotaciones) a.uuid,
+          for (final s in sesiones) s.uuid,
+        ];
+        expect(uuids.toSet(), hasLength(5));
+        expect(uuids, everyElement(matches(RegExp(r'^[0-9a-f]{32}$'))));
+        expect(await nueva.select(nueva.borrados).get(), isEmpty);
+        expect(await nueva.select(nueva.datosPendientes).get(), isEmpty);
+
+        // Los disparadores existen tras migrar.
+        await nueva.customStatement(
+          "UPDATE libros SET estado = 'leyendo' WHERE id = 1",
+        );
+        await nueva.customStatement(
+          'DELETE FROM periodos_lectura WHERE id = 1',
+        );
+        final libro1 = await (nueva.select(
+          nueva.libros,
+        )..where((l) => l.id.equals(1))).getSingle();
+        expect(libro1.marcas, contains('"estado":'));
+        final borrado = await nueva.select(nueva.borrados).getSingle();
+        expect(
+          (borrado.tabla, borrado.clave),
+          ('periodos', periodos.first.uuid),
+        );
+      },
+    );
   });
 }

@@ -8,10 +8,11 @@ abstract final class Rutas {
   static const onboarding = '/bienvenida';
   static const permisoDenegado = '/permiso-denegado';
 
-  /// Estadísticas de lectura (subruta de [ajustes]).
-
   /// Libros cuyo archivo ya no se encuentra (subruta de [ajustes]).
   static const noDisponibles = '$ajustes/no-disponibles';
+
+  /// Exportar e importar la copia de seguridad (subruta de [ajustes]).
+  static const respaldo = '$ajustes/respaldo';
 
   /// Ficha de un libro: portada, datos, seguimiento y acciones. Con
   /// [desdeLector] "Abrir" vuelve al lector en vez de abrir otro.

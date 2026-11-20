@@ -172,6 +172,14 @@ class AjustesScreen extends ConsumerWidget {
               ),
               onTap: () => context.push(Rutas.noDisponibles),
             ),
+          ListTile(
+            leading: const Icon(Icons.backup_outlined),
+            title: const Text('Copia de seguridad'),
+            subtitle: const Text(
+              'Exportar o importar tu progreso, notas y colecciones',
+            ),
+            onTap: () => context.push(Rutas.respaldo),
+          ),
           const _TituloSeccion('Lectura'),
           SwitchListTile(
             title: const Text('Pasar página con los botones de volumen'),

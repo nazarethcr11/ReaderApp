@@ -19,6 +19,8 @@ Anotacion anotacion({
     nota: nota,
     color: null,
     creadaEn: DateTime(2026, 3, 5, 18, 7),
+    uuid: 'u$id',
+    actualizadoMs: 0,
   );
 }
 

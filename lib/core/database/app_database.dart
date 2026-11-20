@@ -134,6 +134,13 @@ class Libros extends Table {
   /// disponible. A diferencia de [quitado], no lo decide el usuario: la fila
   /// (con su historial) se conserva y se reactiva si el archivo reaparece.
   DateTimeColumn get noDisponibleDesde => dateTime().nullable()();
+
+  /// Cuándo cambió por última vez cada dato del usuario, en JSON
+  /// (`{"estado": 1763600000000, …}`, milisegundos). Lo mantienen los
+  /// disparadores de `disparadores.drift`; el respaldo y la sincronización
+  /// lo usan para que gane el cambio más reciente de cada campo. Un campo
+  /// sin marca cuenta como 0 (más antiguo que cualquier cambio).
+  TextColumn get marcas => text().withDefault(const Constant('{}'))();
 }
 
 /// Dónde se quedó la lectura de cada libro. Está fuera de [Libros] porque se
@@ -212,7 +219,25 @@ class Anotaciones extends Table {
   IntColumn get color => integer().nullable()();
 
   DateTimeColumn get creadaEn => dateTime().withDefault(currentDateAndTime)();
+
+  /// Identidad entre dispositivos (ver [uuidNuevo]).
+  TextColumn get uuid => text().unique().withDefault(uuidNuevo)();
+
+  /// Último cambio, en milisegundos. Un disparador lo actualiza en cada
+  /// UPDATE que no lo fije él mismo.
+  IntColumn get actualizadoMs => integer().withDefault(ahoraMs)();
 }
+
+/// Expresión SQL que genera un identificador aleatorio de 32 caracteres
+/// hexadecimales. Es el valor por defecto de las columnas `uuid`, así que
+/// también vale para los INSERT escritos en SQL.
+const uuidNuevo = CustomExpression<String>('lower(hex(randomblob(16)))');
+
+/// Expresión SQL con la hora actual en milisegundos desde 1970 (la misma
+/// que usan los disparadores).
+const ahoraMs = CustomExpression<int>(
+  "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)",
+);
 
 /// Cada vez que se abre un libro para leer: base de las estadísticas.
 @DataClassName('SesionLectura')
@@ -229,6 +254,10 @@ class SesionesLectura extends Table {
 
   /// Páginas (o ubicaciones) avanzadas durante la sesión.
   IntColumn get unidades => integer()();
+
+  /// Identidad entre dispositivos. Una sesión solo crece mientras se lee:
+  /// al combinar dos copias se queda la de más segundos.
+  TextColumn get uuid => text().unique().withDefault(uuidNuevo)();
 }
 
 /// Cada vez que se lee un libro de principio a fin (o se deja): desde que
@@ -259,6 +288,12 @@ class PeriodosLectura extends Table {
   BoolColumn get esRelectura => boolean().withDefault(const Constant(false))();
 
   TextColumn get nota => text().nullable()();
+
+  /// Identidad entre dispositivos (ver [uuidNuevo]).
+  TextColumn get uuid => text().unique().withDefault(uuidNuevo)();
+
+  /// Último cambio, en milisegundos (lo mantiene un disparador).
+  IntColumn get actualizadoMs => integer().withDefault(ahoraMs)();
 }
 
 /// De dónde salió una categoría.
@@ -309,8 +344,50 @@ class MetasLectura extends Table {
   // ignore: recursive_getters, así se refiere drift a la propia columna.
   IntColumn get meta => integer().check(meta.isBiggerThanValue(0))();
 
+  /// Último cambio, en milisegundos. Lo escribe `MetasRepository`.
+  IntColumn get actualizadoMs => integer().withDefault(const Constant(0))();
+
   @override
   Set<Column<Object>> get primaryKey => {anio};
+}
+
+/// Cosas borradas por el usuario, para que el borrado gane a una copia más
+/// antigua al importar un respaldo o sincronizar. Las escriben los
+/// disparadores de `disparadores.drift`.
+///
+/// [tabla]: `periodos`, `anotaciones`, `colecciones` o `metas`; [clave]: el
+/// uuid, la clave del nombre o el año.
+@DataClassName('Borrado')
+class Borrados extends Table {
+  TextColumn get tabla => text()();
+
+  TextColumn get clave => text()();
+
+  /// Cuándo se borró, en milisegundos.
+  IntColumn get borradoMs => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {tabla, clave};
+}
+
+/// Datos de libros que llegaron de un respaldo (o de otro dispositivo) y
+/// que aún no están en este: se aplican cuando el escáner encuentra un
+/// archivo con el mismo [hash].
+@DataClassName('DatoPendiente')
+class DatosPendientes extends Table {
+  @override
+  String get tableName => 'datos_pendientes';
+
+  /// `libros.hash_parcial` del libro.
+  TextColumn get hash => text()();
+
+  /// Los datos del libro en el formato del respaldo (JSON).
+  TextColumn get datos => text()();
+
+  IntColumn get recibidoMs => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {hash};
 }
 
 /// Base de datos local de MiLector.
@@ -332,7 +409,10 @@ class MetasLectura extends Table {
     Categorias,
     LibrosCategorias,
     MetasLectura,
+    Borrados,
+    DatosPendientes,
   ],
+  include: {'disparadores.drift'},
 )
 class AppDatabase extends _$AppDatabase {
   /// En la app el ejecutor lo da `abrirBaseDatos()`; en las pruebas, una
@@ -340,7 +420,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.ejecutor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -363,11 +443,12 @@ class AppDatabase extends _$AppDatabase {
         await _hastaV4(desde);
         desde = 4;
       }
-      await stepByStep(from4To5: _de4a5, from5To6: _de5a6, from6To7: _de6a7)(
-        m,
-        desde,
-        hasta,
-      );
+      await stepByStep(
+        from4To5: _de4a5,
+        from5To6: _de5a6,
+        from6To7: _de6a7,
+        from7To8: _de7a8,
+      )(m, desde, hasta);
     },
     beforeOpen: (detalles) async {
       // Necesario para que funcione el borrado en cascada.
@@ -544,6 +625,63 @@ class AppDatabase extends _$AppDatabase {
           ),
         ],
       );
+    }
+  }
+
+  /// v8: preparación para el respaldo y la sincronización. Marcas de cambio
+  /// por campo en `libros`, uuid en períodos, anotaciones y sesiones, hora
+  /// de cambio en períodos, anotaciones y metas, marcas de borrado, datos
+  /// pendientes y los disparadores que lo mantienen todo.
+  ///
+  /// Lo que ya existía queda con hora 0: más antiguo que cualquier cambio
+  /// que se haga a partir de ahora en cualquier dispositivo.
+  Future<void> _de7a8(Migrator m, Schema8 esquema) async {
+    await m.addColumn(esquema.libros, esquema.libros.marcas);
+    await m.addColumn(esquema.metasLectura, esquema.metasLectura.actualizadoMs);
+
+    // uuid es único y su valor por defecto no es constante: hay que
+    // reconstruir las tablas (ALTER TABLE ADD COLUMN no lo admite).
+    const uuid = CustomExpression<String>('lower(hex(randomblob(16)))');
+    const cero = Constant(0);
+    await m.alterTable(
+      TableMigration(
+        esquema.periodosLectura,
+        newColumns: [
+          esquema.periodosLectura.uuid,
+          esquema.periodosLectura.actualizadoMs,
+        ],
+        columnTransformer: {
+          esquema.periodosLectura.uuid: uuid,
+          esquema.periodosLectura.actualizadoMs: cero,
+        },
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        esquema.anotaciones,
+        newColumns: [
+          esquema.anotaciones.uuid,
+          esquema.anotaciones.actualizadoMs,
+        ],
+        columnTransformer: {
+          esquema.anotaciones.uuid: uuid,
+          esquema.anotaciones.actualizadoMs: cero,
+        },
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        esquema.sesionesLectura,
+        newColumns: [esquema.sesionesLectura.uuid],
+        columnTransformer: {esquema.sesionesLectura.uuid: uuid},
+      ),
+    );
+
+    await m.createTable(esquema.borrados);
+    await m.createTable(esquema.datosPendientes);
+    // Los disparadores, al final: usan las columnas nuevas.
+    for (final disparador in esquema.entities.whereType<Trigger>()) {
+      await m.create(disparador);
     }
   }
 }
