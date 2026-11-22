@@ -70,6 +70,34 @@ class EstadisticasLecturaRepository {
         'INTEGER) = ?';
   }
 
+  /// Libros leídos según [filtro], cada uno una vez, con las [columnas]
+  /// dadas (alias `l`, la primera debe ser `l.id AS id`). Incluye los
+  /// terminados sin ninguna lectura con fecha (marcados a mano desde "Por
+  /// leer" o "Sin estado"): no tienen mes, así que en la vista de un año
+  /// cuentan en el año en que se marcaron como terminados, y si eso no se
+  /// sabe (marca 0, de antes de la v8), solo en "Todo el tiempo".
+  static String _librosLeidos(
+    FiltroEstadisticas filtro,
+    List<Variable> variables,
+    String columnas,
+  ) {
+    final conFecha =
+        'SELECT DISTINCT $columnas $_lecturas WHERE ${_donde(filtro, variables)}';
+    var sinFecha =
+        "SELECT $columnas FROM libros l WHERE l.estado = 'terminado' "
+        'AND NOT EXISTS (SELECT 1 FROM periodos_lectura p '
+        'WHERE p.libro_id = l.id)';
+    if (filtro.anio case final anio?) {
+      const marca = r"json_extract(l.marcas, '$.estado')";
+      sinFecha +=
+          ' AND $marca > 0 AND '
+          "CAST(strftime('%Y', $marca / 1000, 'unixepoch', 'localtime') "
+          'AS INTEGER) = ?';
+      variables.add(Variable.withInt(anio));
+    }
+    return '$conFecha UNION $sinFecha';
+  }
+
   Libro _libro(QueryRow fila) => _db.libros.map(fila.data);
 
   LibroLeido _leido(QueryRow fila) => LibroLeido(
@@ -149,12 +177,13 @@ class EstadisticasLecturaRepository {
   }
 
   /// Promedio, distribución y mejores puntajes de los libros leídos (cada
-  /// libro una vez, aunque se haya releído).
+  /// libro una vez, aunque se haya releído; ver [_librosLeidos]).
   Stream<Puntajes> puntajes(FiltroEstadisticas filtro) {
     return _observar(() async {
       String distintos(List<Variable> v) =>
-          'SELECT DISTINCT l.id AS id, l.puntaje AS puntaje $_lecturas '
-          'WHERE ${_donde(filtro, v)} AND l.puntaje IS NOT NULL';
+          'SELECT id, puntaje FROM '
+          '(${_librosLeidos(filtro, v, 'l.id AS id, l.puntaje AS puntaje')}) '
+          'WHERE puntaje IS NOT NULL';
 
       final vPromedio = <Variable>[];
       final promedio = await _filas(
@@ -163,7 +192,8 @@ class EstadisticasLecturaRepository {
       );
       final vHistograma = <Variable>[];
       final cubos = await _filas(
-        'SELECT MIN(CAST((puntaje - 1) * 2 AS INTEGER), 7) AS i, '
+        // Igual que intervaloPuntaje: redondea a estrellas enteras.
+        'SELECT MIN(CAST(puntaje + 0.5 AS INTEGER), 5) - 1 AS i, '
         'COUNT(*) AS n FROM (${distintos(vHistograma)}) GROUP BY i',
         vHistograma,
       );
@@ -175,7 +205,7 @@ class EstadisticasLecturaRepository {
         vMejores,
       );
 
-      final histograma = List.filled(8, 0);
+      final histograma = List.filled(5, 0);
       for (final c in cubos) {
         histograma[c.read<int>('i')] = c.read<int>('n');
       }
@@ -220,13 +250,18 @@ class EstadisticasLecturaRepository {
 
   /// Los 10 autores con más libros leídos (el autor personalizado si lo
   /// hay), sin distinguir mayúsculas ni acentos, con su puntaje medio.
+  /// Cuenta también los terminados sin fecha ([_librosLeidos]).
   Stream<List<AutorLeido>> autores(FiltroEstadisticas filtro) {
     return _observar(() async {
       final variables = <Variable>[];
+      final leidos = _librosLeidos(
+        filtro,
+        variables,
+        'l.id AS id, $_autorVisible AS autor, l.puntaje AS puntaje',
+      );
       final filas = await _filas(
         'SELECT MIN(autor) AS autor, COUNT(*) AS n, AVG(puntaje) AS m '
-        'FROM (SELECT DISTINCT l.id AS id, $_autorVisible AS autor, '
-        'l.puntaje AS puntaje $_lecturas WHERE ${_donde(filtro, variables)}) '
+        'FROM ($leidos) '
         'WHERE autor IS NOT NULL GROUP BY normalizar(autor) '
         'ORDER BY n DESC, normalizar(MIN(autor)) LIMIT 10',
         variables,

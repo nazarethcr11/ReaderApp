@@ -33,7 +33,50 @@ String _libros(int n) => n == 1 ? '1 libro' : '$n libros';
 
 String _dias(int n) => n == 1 ? '1 día' : '$n días';
 
-/// Marco común: tarjeta rellena con título y, opcionalmente, una acción.
+/// Tonos pastel de las tarjetas: uno para el tema claro y otro más
+/// luminoso para el oscuro. Cada tarjeta usa el suyo en el fondo (muy
+/// suave), el icono, los gráficos y los detalles.
+enum Pastel {
+  lila(Color(0xFF7C5CD6), Color(0xFFC9B8FF)),
+  coral(Color(0xFFD9604F), Color(0xFFFFB0A3)),
+  menta(Color(0xFF268A6C), Color(0xFF8FE3C6)),
+  mostaza(Color(0xFFB7820F), Color(0xFFF6D27A)),
+  celeste(Color(0xFF3483CC), Color(0xFFA9D2FF)),
+  rosa(Color(0xFFC94A86), Color(0xFFFFADD2)),
+  durazno(Color(0xFFC96F22), Color(0xFFFFC48C)),
+  azul(Color(0xFF4F5BD5), Color(0xFFB3BAFF));
+
+  const Pastel(this.claro, this.oscuro);
+
+  final Color claro;
+  final Color oscuro;
+
+  Color acento(Brightness brillo) => brillo == Brightness.dark ? oscuro : claro;
+
+  /// Fondo de la tarjeta: la superficie del tema teñida con el acento.
+  Color fondo(ColorScheme colores) => Color.alphaBlend(
+    acento(colores.brightness)
+        .withValues(alpha: colores.brightness == Brightness.dark ? 0.13 : 0.12),
+    colores.surfaceContainerLow,
+  );
+}
+
+/// Da el acento de la tarjeta a lo que hay dentro (gráficos, iconos).
+class _Acento extends InheritedWidget {
+  const _Acento({required this.color, required super.child});
+
+  final Color color;
+
+  static Color of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Acento>()?.color ??
+      Theme.of(context).colorScheme.primary;
+
+  @override
+  bool updateShouldNotify(_Acento anterior) => anterior.color != color;
+}
+
+/// Marco común: tarjeta teñida con su [pastel], título y, opcionalmente,
+/// una acción.
 class Tarjeta extends StatelessWidget {
   const Tarjeta({
     super.key,
@@ -41,40 +84,56 @@ class Tarjeta extends StatelessWidget {
     required this.child,
     this.icono,
     this.alTocar,
+    this.pastel = Pastel.lila,
   });
 
   final String titulo;
   final IconData? icono;
   final Widget child;
   final VoidCallback? alTocar;
+  final Pastel pastel;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final acento = pastel.acento(tema.brightness);
     return Card.filled(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
+      color: pastel.fondo(tema.colorScheme),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: alTocar,
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  if (icono != null) ...[
-                    Icon(icono, size: 20, color: tema.colorScheme.primary),
-                    const SizedBox(width: 8),
+          padding: const EdgeInsets.all(18),
+          child: _Acento(
+            color: acento,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (icono != null) ...[
+                      // Icono en una pastilla del mismo tono.
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: acento.withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icono, size: 18, color: acento),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Text(titulo, style: tema.textTheme.titleMedium),
+                    ),
                   ],
-                  Expanded(
-                    child: Text(titulo, style: tema.textTheme.titleMedium),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              child,
-            ],
+                ),
+                const SizedBox(height: 14),
+                child,
+              ],
+            ),
           ),
         ),
       ),
@@ -112,14 +171,11 @@ class _Portada extends StatelessWidget {
     final colores = Theme.of(context).colorScheme;
     final ruta = libro.portadaVisible;
     final vacia = ColoredBox(
-      color: colores.primaryContainer,
+      color: _Acento.of(context).withValues(alpha: 0.3),
       child: Center(
         child: Text(
           libro.tituloVisible.characters.first.toUpperCase(),
-          style: TextStyle(
-            color: colores.onPrimaryContainer,
-            fontSize: ancho / 2.5,
-          ),
+          style: TextStyle(color: colores.onSurface, fontSize: ancho / 2.5),
         ),
       ),
     );
@@ -229,6 +285,7 @@ class _Barras extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final acento = _Acento.of(context);
     final maximo = valores.fold<num>(0, (a, b) => a > b ? a : b);
     return SizedBox(
       height: alto,
@@ -283,10 +340,15 @@ class _Barras extends StatelessWidget {
                   BarChartRodData(
                     toY: valor.toDouble(),
                     width: valores.length > 12 ? 8 : 14,
-                    color: valor == 0
-                        ? tema.colorScheme.surfaceContainerHighest
-                        : tema.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(4),
+                    color: acento,
+                    // Una pista suave detrás de cada barra, también de las
+                    // vacías, para que se lea la escala.
+                    backDrawRodData: BackgroundBarChartRodData(
+                      show: true,
+                      toY: maximo == 0 ? 1 : maximo * 1.15,
+                      color: acento.withValues(alpha: 0.12),
+                    ),
+                    borderRadius: BorderRadius.circular(7),
                   ),
                 ],
               ),
@@ -337,7 +399,13 @@ class TarjetaMeta extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
-            FilledButton.tonal(
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Pastel.lila.acento(tema.brightness),
+                foregroundColor: tema.brightness == Brightness.dark
+                    ? const Color(0xFF241A3D)
+                    : Colors.white,
+              ),
               onPressed: () => _editar(context, ref, null),
               child: const Text('Fijar meta'),
             ),
@@ -389,14 +457,15 @@ class TarjetaMeta extends ConsumerWidget {
                     sections: [
                       PieChartSectionData(
                         value: leidos.clamp(0, meta).toDouble(),
-                        color: tema.colorScheme.primary,
+                        color: Pastel.lila.acento(tema.brightness),
                         radius: 10,
                         showTitle: false,
                       ),
                       PieChartSectionData(
                         value: (meta - leidos).clamp(0, meta).toDouble(),
-                        // La tarjeta ya es surfaceContainerHighest.
-                        color: tema.colorScheme.outlineVariant,
+                        color: Pastel.lila
+                            .acento(tema.brightness)
+                            .withValues(alpha: 0.2),
                         radius: 10,
                         showTitle: false,
                       ),
@@ -514,6 +583,7 @@ class TarjetaPorMes extends ConsumerWidget {
     return Tarjeta(
       titulo: 'Libros leídos por mes',
       icono: Icons.bar_chart,
+      pastel: Pastel.coral,
       child: switch (meses) {
         null => const SizedBox(height: 160),
         final m when m.every((n) => n == 0) => _SinDatos(
@@ -556,6 +626,7 @@ class TarjetaPorAnio extends ConsumerWidget {
     return Tarjeta(
       titulo: 'Libros leídos por año',
       icono: Icons.calendar_month_outlined,
+      pastel: Pastel.celeste,
       child: _Barras(
         valores: [for (final a in todos) anios[a] ?? 0],
         etiquetas: [
@@ -579,9 +650,11 @@ class TarjetaPuntajes extends ConsumerWidget {
     final tema = Theme.of(context);
     final datos = ref.watch(puntajesProvider(filtro)).value;
     final promedio = datos?.promedio;
+    final acento = Pastel.mostaza.acento(tema.brightness);
     return Tarjeta(
       titulo: 'Puntajes',
       icono: Icons.star_outline,
+      pastel: Pastel.mostaza,
       child: datos == null
           ? const SizedBox(height: 120)
           : promedio == null
@@ -601,7 +674,11 @@ class TarjetaPuntajes extends ConsumerWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        EstrellasPuntaje(puntaje: promedio, tamano: 18),
+                        EstrellasPuntaje(
+                          puntaje: promedio,
+                          tamano: 18,
+                          color: acento,
+                        ),
                         Text(
                           'promedio de '
                           '${_libros(datos.histograma.reduce((a, b) => a + b))}',
@@ -611,15 +688,9 @@ class TarjetaPuntajes extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                _Barras(
-                  alto: 120,
-                  valores: datos.histograma,
-                  etiquetas: [
-                    for (var i = 0; i < 8; i++) i.isEven ? '${1 + i ~/ 2}' : '',
-                  ],
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
+                _FilasEstrellas(histograma: datos.histograma),
+                const SizedBox(height: 16),
                 Text('Mejor puntuados', style: tema.textTheme.titleSmall),
                 for (final libro in datos.mejores)
                   ListTile(
@@ -639,6 +710,73 @@ class TarjetaPuntajes extends ConsumerWidget {
   }
 }
 
+/// Reparto por estrellas: una fila por puntaje, de 5 a 1, con su barra y
+/// cuántos libros tiene.
+class _FilasEstrellas extends StatelessWidget {
+  const _FilasEstrellas({required this.histograma});
+
+  /// 5 valores: índice 0 = 1 estrella, … 4 = 5 estrellas.
+  final List<int> histograma;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final acento = _Acento.of(context);
+    final maximo = histograma.fold(0, (a, b) => a > b ? a : b);
+    return Column(
+      children: [
+        for (var estrellas = 5; estrellas >= 1; estrellas--)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Semantics(
+              label:
+                  '$estrellas ${estrellas == 1 ? 'estrella' : 'estrellas'}: '
+                  '${_libros(histograma[estrellas - 1])}',
+              excludeSemantics: true,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 14,
+                    child: Text(
+                      '$estrellas',
+                      textAlign: TextAlign.end,
+                      style: tema.textTheme.labelLarge,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.star_rounded, size: 16, color: acento),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: maximo == 0
+                            ? 0
+                            : histograma[estrellas - 1] / maximo,
+                        minHeight: 12,
+                        color: acento,
+                        backgroundColor: acento.withValues(alpha: 0.15),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 24,
+                    child: Text(
+                      '${histograma[estrellas - 1]}',
+                      textAlign: TextAlign.end,
+                      style: tema.textTheme.labelLarge,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 // ---------------------------------------------------------- 5. Categorías
 
 class TarjetaCategorias extends ConsumerWidget {
@@ -646,17 +784,10 @@ class TarjetaCategorias extends ConsumerWidget {
 
   final FiltroEstadisticas filtro;
 
-  static List<Color> _colores(ColorScheme colores) {
-    final base = HSLColor.fromColor(colores.primary);
-    return [
-      for (var i = 0; i < 8; i++)
-        base
-            .withHue((base.hue + i * 45) % 360)
-            .withSaturation((base.saturation * 0.9).clamp(0.35, 0.8))
-            .withLightness(colores.brightness == Brightness.dark ? 0.65 : 0.45)
-            .toColor(),
-    ];
-  }
+  /// Un pastel por categoría (hay 8, como el máximo de categorías).
+  static List<Color> _colores(ColorScheme colores) => [
+    for (final p in Pastel.values) p.acento(colores.brightness),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -672,6 +803,7 @@ class TarjetaCategorias extends ConsumerWidget {
     return Tarjeta(
       titulo: 'Categorías más leídas',
       icono: Icons.donut_large,
+      pastel: Pastel.rosa,
       child: switch (categorias) {
         null => const SizedBox(height: 160),
         [] => const _SinDatos(
@@ -763,9 +895,11 @@ class TarjetaAutores extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final autores = ref.watch(autoresLeidosProvider(filtro)).value;
+    final acento = Pastel.azul.acento(tema.brightness);
     return Tarjeta(
       titulo: 'Autores más leídos',
       icono: Icons.person_outline,
+      pastel: Pastel.azul,
       child: switch (autores) {
         null => const SizedBox(height: 80),
         [] => const _SinDatos('Aquí aparecerán los autores que más lees.'),
@@ -781,7 +915,7 @@ class TarjetaAutores extends ConsumerWidget {
                       child: Text(
                         '${i + 1}',
                         style: tema.textTheme.labelLarge?.copyWith(
-                          color: tema.colorScheme.primary,
+                          color: acento,
                         ),
                       ),
                     ),
@@ -796,9 +930,9 @@ class TarjetaAutores extends ConsumerWidget {
                     if (a.promedio case final p?) ...[
                       const SizedBox(width: 12),
                       Icon(
-                        Icons.star,
+                        Icons.star_rounded,
                         size: 14,
-                        color: tema.colorScheme.primary,
+                        color: Pastel.mostaza.acento(tema.brightness),
                       ),
                       Text(_decimal(p), style: tema.textTheme.bodySmall),
                     ],
@@ -870,6 +1004,7 @@ class TarjetaResumen extends ConsumerWidget {
     return Tarjeta(
       titulo: 'Resumen',
       icono: Icons.auto_awesome_outlined,
+      pastel: Pastel.menta,
       child: LayoutBuilder(
         builder: (context, limites) {
           final ancho = (limites.maxWidth - 12) / 2;
@@ -911,7 +1046,7 @@ class _Dato extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icono, size: 20, color: tema.colorScheme.primary),
+        Icon(icono, size: 20, color: _Acento.of(context)),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
@@ -948,6 +1083,7 @@ class TarjetaTiempo extends ConsumerWidget {
     return Tarjeta(
       titulo: 'Tiempo de lectura',
       icono: Icons.timer_outlined,
+      pastel: Pastel.durazno,
       child: switch (t) {
         null => const SizedBox(height: 160),
         final t when t.sesiones == 0 => const _SinDatos(

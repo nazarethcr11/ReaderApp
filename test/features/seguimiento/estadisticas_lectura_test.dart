@@ -13,12 +13,14 @@ import '../../helpers/base_de_prueba.dart';
 
 void main() {
   group('cálculos', () {
-    test('intervalos de puntaje de 0,5', () {
+    test('puntaje redondeado a estrellas enteras', () {
       expect(intervaloPuntaje(1), 0);
       expect(intervaloPuntaje(1.25), 0);
       expect(intervaloPuntaje(1.5), 1);
-      expect(intervaloPuntaje(4.75), 7);
-      expect(intervaloPuntaje(5), 7);
+      expect(intervaloPuntaje(3), 2);
+      expect(intervaloPuntaje(4.25), 3);
+      expect(intervaloPuntaje(4.5), 4);
+      expect(intervaloPuntaje(5), 4);
     });
 
     test('rachas: la actual llega a hoy o a ayer', () {
@@ -204,10 +206,74 @@ void main() {
     test('puntajes: cada libro una vez aunque se relea', () async {
       final p = await repo.puntajes(anio2026).first;
       expect(p.promedio, 3.75);
-      expect(p.histograma[7], 1); // 4,5
-      expect(p.histograma[4], 1); // 3
-      expect(p.histograma.reduce((a, b) => a + b), 2);
+      expect(p.histograma, [0, 0, 1, 0, 1]); // 3 y 4,5 (≈ 5)
       expect(p.mejores.map((l) => l.titulo), ['Alfa', 'Beta']);
+    });
+
+    test('terminados sin lectura con fecha: cuentan en puntajes y autores '
+        'en el año en que se marcaron', () async {
+      final sinFecha = await libro('Épsilon', autor: 'Ana', puntaje: 5);
+      Future<void> marcar(EstadoLectura estado, int ms) =>
+          (db.update(db.libros)..where((l) => l.id.equals(sinFecha))).write(
+            LibrosCompanion(
+              estado: Value(estado),
+              marcas: Value('{"estado":$ms}'),
+            ),
+          );
+
+      // Marcado en 2026.
+      await marcar(
+        EstadoLectura.terminado,
+        DateTime(2026, 11, 20).millisecondsSinceEpoch,
+      );
+      var p = await repo.puntajes(anio2026).first;
+      expect(p.histograma, [0, 0, 1, 0, 2]);
+      expect(p.mejores.first.titulo, 'Épsilon');
+      expect(
+        (await repo.autores(anio2026).first).first,
+        isA<AutorLeido>().having((a) => a.libros, 'libros', 3),
+      );
+      // Sin mes: no entra en los gráficos por mes ni en las lecturas.
+      expect(await repo.porMes(2026, relecturas: true).first, [
+        1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, //
+      ]);
+      expect((await repo.resumen(anio2026).first).lecturas, 3);
+
+      // Otro año: no cuenta en 2026, sí en "Todo el tiempo".
+      await marcar(
+        EstadoLectura.terminado,
+        DateTime(2025, 3, 1).millisecondsSinceEpoch,
+      );
+      p = await repo.puntajes(anio2026).first;
+      expect(p.histograma, [0, 0, 1, 0, 1]);
+      p = await repo.puntajes(const FiltroEstadisticas()).first;
+      expect(p.histograma, [0, 0, 1, 0, 2]);
+
+      // Fecha desconocida (datos de antes de la v8): solo "Todo el tiempo".
+      await marcar(EstadoLectura.terminado, 0);
+      expect((await repo.puntajes(anio2026).first).histograma.last, 1);
+      expect(
+        (await repo.puntajes(const FiltroEstadisticas()).first).histograma.last,
+        2,
+      );
+
+      // Con una lectura con fecha ya no se cuenta aparte (sin duplicados).
+      await marcar(
+        EstadoLectura.terminado,
+        DateTime(2026, 11, 20).millisecondsSinceEpoch,
+      );
+      await periodo(sinFecha, DateTime(2026, 6, 1), DateTime(2026, 6, 9));
+      expect((await repo.puntajes(anio2026).first).histograma.last, 2);
+
+      // Si no está terminado, no cuenta.
+      await (db.delete(
+        db.periodosLectura,
+      )..where((p) => p.libroId.equals(sinFecha))).go();
+      await marcar(
+        EstadoLectura.leyendo,
+        DateTime(2026, 11, 20).millisecondsSinceEpoch,
+      );
+      expect((await repo.puntajes(anio2026).first).histograma.last, 1);
     });
 
     test('categorías con su porcentaje sobre las lecturas', () async {

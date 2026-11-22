@@ -50,7 +50,7 @@ class Puntajes {
   /// Null si ningún libro tiene puntaje.
   final double? promedio;
 
-  /// Libros por intervalo de 0,5 ([intervaloPuntaje]): 8 valores.
+  /// Libros por estrellas ([intervaloPuntaje]): 5 valores, de 1 a 5.
   final List<int> histograma;
 
   /// Los mejor puntuados, de mayor a menor.
@@ -134,8 +134,9 @@ class TiempoLectura {
   final List<TiempoLibro> porLibro;
 }
 
-/// Intervalo de 0,5 de un puntaje: 0 = [1, 1,5), …, 7 = [4,5, 5].
-int intervaloPuntaje(double puntaje) => ((puntaje - 1) * 2).floor().clamp(0, 7);
+/// Estrellas enteras de un puntaje (redondeando, 4,5 cuenta como 5),
+/// como índice: 0 = 1 estrella, …, 4 = 5 estrellas.
+int intervaloPuntaje(double puntaje) => (puntaje + 0.5).floor().clamp(1, 5) - 1;
 
 /// Racha de días seguidos leyendo: la que llega a hoy (o a ayer, si hoy aún
 /// no se ha leído) y la más larga. [dias] sin repetir y en cualquier orden.

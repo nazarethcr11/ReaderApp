@@ -10,14 +10,22 @@ String textoPuntaje(double puntaje) => puntaje
 /// fracciones). Para los lectores de pantalla se lee como "Puntaje: 3,25
 /// de 5".
 class EstrellasPuntaje extends StatelessWidget {
-  const EstrellasPuntaje({super.key, required this.puntaje, this.tamano = 24});
+  const EstrellasPuntaje({
+    super.key,
+    required this.puntaje,
+    this.tamano = 24,
+    this.color,
+  });
 
   final double puntaje;
   final double tamano;
 
+  /// Por defecto, el color primario del tema.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
+    final color = this.color ?? Theme.of(context).colorScheme.primary;
     return Semantics(
       label: 'Puntaje: ${textoPuntaje(puntaje)} de 5',
       excludeSemantics: true,
