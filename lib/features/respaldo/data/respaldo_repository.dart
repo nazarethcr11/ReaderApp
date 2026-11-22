@@ -60,21 +60,7 @@ class RespaldoRepository {
   Future<Respaldo> crearRespaldo() {
     return _db.transaction(() async {
       final borrados = await _leerBorrados();
-      final porHash = <String, LibroRespaldo>{};
-      for (final libro in (await _cargarLibros(conPortada: true)).values) {
-        final otro = porHash[libro.hash];
-        // Dos archivos iguales (duplicados) son el mismo libro en la copia.
-        porHash[libro.hash] = otro == null
-            ? libro
-            : combinarLibro(otro, libro, borrados);
-      }
-      for (final pendiente in await _db.select(_db.datosPendientes).get()) {
-        final datos = _leerPendiente(pendiente);
-        final otro = porHash[datos.hash];
-        porHash[datos.hash] = otro == null
-            ? datos
-            : combinarLibro(otro, datos, borrados);
-      }
+      final libros = await _librosCombinados(borrados, conPortada: true);
 
       final ajustes = <String, String>{};
       final preferencias = await (_db.select(
@@ -86,17 +72,86 @@ class RespaldoRepository {
 
       return Respaldo(
         creadoMs: DateTime.now().millisecondsSinceEpoch,
-        libros: porHash.values.toList(),
+        libros: libros,
         colecciones: await _leerColecciones(),
-        categorias: [
-          for (final c in await _db.select(_db.categorias).get())
-            CategoriaRespaldo(nombre: c.nombre, origen: c.origen.name),
-        ],
+        categorias: await _leerCategorias(),
         metas: await _leerMetas(),
         borrados: borrados,
         ajustes: ajustes,
       );
     });
+  }
+
+  /// Lo mismo que [crearRespaldo] pero sin las portadas de los libros del
+  /// dispositivo (las de los datos pendientes sí van) ni los ajustes: es lo
+  /// que la sincronización compara con la nube. Las portadas se leen con
+  /// [portadaDe] solo para los libros que se suben.
+  Future<Respaldo> datosParaSincronizar() {
+    return _db.transaction(() async {
+      final borrados = await _leerBorrados();
+      return Respaldo(
+        creadoMs: DateTime.now().millisecondsSinceEpoch,
+        libros: await _librosCombinados(borrados, conPortada: false),
+        colecciones: await _leerColecciones(),
+        categorias: await _leerCategorias(),
+        metas: await _leerMetas(),
+        borrados: borrados,
+        ajustes: const {},
+      );
+    });
+  }
+
+  /// La portada propia del libro con hash [hash] en el formato de la copia,
+  /// o null si no tiene (o si el libro solo está en los datos pendientes).
+  Future<Map<String, Object?>?> portadaDe(String hash) async {
+    final filas =
+        await (_db.select(_db.libros)..where(
+              (l) =>
+                  l.hashParcial.equals(hash) &
+                  l.rutaPortadaPersonalizada.isNotNull(),
+            ))
+            .get();
+    for (final libro in filas) {
+      final portada = await _leerPortada(libro.rutaPortadaPersonalizada);
+      if (portada != null) return portada;
+    }
+    return null;
+  }
+
+  /// Hashes de los libros con portada propia.
+  Future<Set<String>> hashesConPortada() async {
+    final filas =
+        await (_db.select(_db.libros)..where(
+              (l) =>
+                  l.hashParcial.isNotNull() &
+                  l.rutaPortadaPersonalizada.isNotNull(),
+            ))
+            .get();
+    return {for (final l in filas) l.hashParcial!};
+  }
+
+  /// Un libro por hash: los duplicados se combinan en uno y se añaden los
+  /// datos pendientes.
+  Future<List<LibroRespaldo>> _librosCombinados(
+    MapaBorrados borrados, {
+    required bool conPortada,
+  }) async {
+    final porHash = <String, LibroRespaldo>{};
+    for (final libro in (await _cargarLibros(conPortada: conPortada)).values) {
+      final otro = porHash[libro.hash];
+      // Dos archivos iguales (duplicados) son el mismo libro en la copia.
+      porHash[libro.hash] = otro == null
+          ? libro
+          : combinarLibro(otro, libro, borrados);
+    }
+    for (final pendiente in await _db.select(_db.datosPendientes).get()) {
+      final datos = _leerPendiente(pendiente);
+      final otro = porHash[datos.hash];
+      porHash[datos.hash] = otro == null
+          ? datos
+          : combinarLibro(otro, datos, borrados);
+    }
+    return porHash.values.toList();
   }
 
   // -------------------------------------------------------------------------
@@ -122,17 +177,23 @@ class RespaldoRepository {
   /// Combina [respaldo] con los datos del dispositivo: de cada dato gana el
   /// cambio más reciente. Los libros que no están aquí se guardan como
   /// pendientes. Con [conAjustes], las preferencias de la copia sustituyen
-  /// a las actuales.
+  /// a las actuales. Con [empateGanaEntrante], en un empate gana la copia
+  /// (lo usa la sincronización, ver `combinarLibro`).
   Future<ResumenImportacion> importar(
     Respaldo respaldo, {
     required bool conAjustes,
+    bool empateGanaEntrante = false,
   }) {
     return _db.transaction(() async {
       final borrados = unirBorrados(await _leerBorrados(), respaldo.borrados);
       await _guardarBorrados(respaldo.borrados);
       await _aplicarColecciones(respaldo.colecciones, borrados);
       await _aplicarCategorias(respaldo.categorias);
-      await _aplicarMetas(respaldo.metas, borrados);
+      await _aplicarMetas(
+        respaldo.metas,
+        borrados,
+        empateGanaEntrante: empateGanaEntrante,
+      );
 
       final locales = await _cargarLibros(conPortada: false);
       final filas = await (_db.select(
@@ -150,13 +211,22 @@ class RespaldoRepository {
       for (final entrante in respaldo.libros) {
         final candidatos = porHash[entrante.hash] ?? [?porRuta[entrante.ruta]];
         if (candidatos.isEmpty) {
-          await _guardarPendiente(entrante, borrados);
+          await _guardarPendiente(
+            entrante,
+            borrados,
+            empateGanaEntrante: empateGanaEntrante,
+          );
           pendientes++;
           continue;
         }
         final libro = _principal(candidatos);
         final local = locales[libro.id]!;
-        final combinado = combinarLibro(local, entrante, borrados);
+        final combinado = combinarLibro(
+          local,
+          entrante,
+          borrados,
+          empateGanaEntrante: empateGanaEntrante,
+        );
         if (await _escribir(libro.id, local, combinado)) actualizados++;
       }
 
@@ -248,14 +318,20 @@ class RespaldoRepository {
 
   Future<void> _guardarPendiente(
     LibroRespaldo entrante,
-    MapaBorrados borrados,
-  ) async {
+    MapaBorrados borrados, {
+    required bool empateGanaEntrante,
+  }) async {
     final anterior = await (_db.select(
       _db.datosPendientes,
     )..where((p) => p.hash.equals(entrante.hash))).getSingleOrNull();
     final datos = anterior == null
         ? entrante
-        : combinarLibro(_leerPendiente(anterior), entrante, borrados);
+        : combinarLibro(
+            _leerPendiente(anterior),
+            entrante,
+            borrados,
+            empateGanaEntrante: empateGanaEntrante,
+          );
     await _db
         .into(_db.datosPendientes)
         .insertOnConflictUpdate(
@@ -434,6 +510,11 @@ class RespaldoRepository {
       ),
   ];
 
+  Future<List<CategoriaRespaldo>> _leerCategorias() async => [
+    for (final c in await _db.select(_db.categorias).get())
+      CategoriaRespaldo(nombre: c.nombre, origen: c.origen.name),
+  ];
+
   Future<List<MetaRespaldo>> _leerMetas() async => [
     for (final m in await _db.select(_db.metasLectura).get())
       MetaRespaldo(anio: m.anio, meta: m.meta, actualizadoMs: m.actualizadoMs),
@@ -515,10 +596,16 @@ class RespaldoRepository {
 
   Future<void> _aplicarMetas(
     List<MetaRespaldo> entrantes,
-    MapaBorrados borrados,
-  ) async {
+    MapaBorrados borrados, {
+    required bool empateGanaEntrante,
+  }) async {
     final locales = await _leerMetas();
-    final combinadas = combinarMetas(locales, entrantes, borrados);
+    final combinadas = combinarMetas(
+      locales,
+      entrantes,
+      borrados,
+      empateGanaEntrante: empateGanaEntrante,
+    );
     final anios = {for (final m in combinadas) m.anio};
     for (final local in locales) {
       if (!anios.contains(local.anio)) {
@@ -553,9 +640,15 @@ class RespaldoRepository {
     LibroRespaldo despues,
   ) async {
     var cambio = false;
+    // También cuenta un valor distinto con la misma marca: datos de antes de
+    // la v8 (hora 0) que difieren entre dispositivos. La portada no se lee
+    // al combinar (ver datosParaSincronizar), así que solo cuenta su marca.
     final cambiados = {
       for (final campo in CamposLibro.todos)
-        if (despues.marca(campo) != antes.marca(campo)) campo,
+        if (despues.marca(campo) != antes.marca(campo) ||
+            (campo != CamposLibro.portada &&
+                !_mismoValor(antes.campos[campo], despues.campos[campo])))
+          campo,
     };
 
     if (cambiados.contains(CamposLibro.categorias)) {
@@ -693,6 +786,20 @@ class RespaldoRepository {
       cambio = true;
     }
     return cambio;
+  }
+
+  /// Dos valores de un dato del libro son el mismo. Las listas (categorías,
+  /// colecciones) se comparan por la clave de cada nombre, sin orden.
+  static bool _mismoValor(Object? a, Object? b) {
+    if (a is List && b is List) {
+      Set<String> claves(List lista) => {
+        for (final nombre in lista) claveNombre(nombre as String),
+      };
+      final ca = claves(a);
+      final cb = claves(b);
+      return ca.length == cb.length && ca.containsAll(cb);
+    }
+    return a == b;
   }
 
   Future<int?> _categoria(String nombre) async {

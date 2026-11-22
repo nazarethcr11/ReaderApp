@@ -173,6 +173,12 @@ class AjustesScreen extends ConsumerWidget {
               onTap: () => context.push(Rutas.noDisponibles),
             ),
           ListTile(
+            leading: const Icon(Icons.sync),
+            title: const Text('Cuenta y sincronización'),
+            subtitle: const Text('Tus datos en todos tus dispositivos'),
+            onTap: () => context.push(Rutas.sincronizacion),
+          ),
+          ListTile(
             leading: const Icon(Icons.backup_outlined),
             title: const Text('Copia de seguridad'),
             subtitle: const Text(

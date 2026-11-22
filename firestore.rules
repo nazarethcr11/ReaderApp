@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// Reglas de seguridad de Firestore para MiLector (sincronización).
+// Desplegar con: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esSuyo(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Lo que escribe la app: los datos como texto JSON y la hora del
+    // servidor (la sincronización lee "lo cambiado desde"; con la hora del
+    // dispositivo un reloj mal puesto escondería cambios).
+    function escrituraValida() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['datos', 'titulo', 'formato', 'servidor'])
+        && d.datos is string
+        && d.formato is int
+        && d.servidor == request.time
+        && (!('titulo' in d) || d.titulo is string);
+    }
+
+    // Un documento por libro, identificado por el hash del archivo.
+    match /usuarios/{uid}/libros/{hash} {
+      allow read, delete: if esSuyo(uid);
+      allow create, update: if esSuyo(uid) && escrituraValida();
+    }
+
+    // Colecciones, categorías, metas y marcas de borrado.
+    match /usuarios/{uid}/datos/catalogo {
+      allow read, delete: if esSuyo(uid);
+      allow create, update: if esSuyo(uid) && escrituraValida();
+    }
+
+    // Todo lo demás queda cerrado.
+  }
+}

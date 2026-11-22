@@ -35,6 +35,28 @@ abstract final class ClavesPreferencias {
 
   /// Ids (JSON) de libros que el autocompletado ya intentó sin éxito.
   static const datosIntentados = 'datos_auto_intentados';
+
+  /// Sincronización (ver features/sincronizacion). Cuenta con la que se
+  /// sincronizó por última vez; si cambia, se empieza de cero.
+  static const sincUid = 'sinc_uid';
+
+  /// JSON hash → huella de lo último visto en la nube de cada libro.
+  static const sincHuellas = 'sinc_huellas';
+  static const sincHuellaCatalogo = 'sinc_huella_catalogo';
+
+  /// Hora del servidor (ms) del cambio más reciente leído de la nube.
+  static const sincServidorMs = 'sinc_servidor_ms';
+
+  /// Hora local (ms) de la última sincronización completa.
+  static const sincUltimaMs = 'sinc_ultima_ms';
+
+  static const todasSincronizacion = [
+    sincUid,
+    sincHuellas,
+    sincHuellaCatalogo,
+    sincServidorMs,
+    sincUltimaMs,
+  ];
 }
 
 /// Lectura y escritura de ajustes clave-valor.

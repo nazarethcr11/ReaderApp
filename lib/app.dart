@@ -10,6 +10,7 @@ import 'core/storage/archivo_recibido.dart';
 import 'core/storage/plataforma_android.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/presentation/modo_tema_provider.dart';
+import 'features/sincronizacion/presentation/control_sincronizacion.dart';
 
 /// La app solo está en español: fechas, selectores de fecha y textos internos
 /// de Material (tooltips, "Atrás"…) salen en español aunque el sistema esté
@@ -29,6 +30,7 @@ class MiLectorApp extends ConsumerStatefulWidget {
 class _MiLectorAppState extends ConsumerState<MiLectorApp>
     with WidgetsBindingObserver {
   StreamSubscription<ArchivoRecibido>? _suscripcionArchivos;
+  Timer? _sincronizacionInicial;
 
   /// El router solo existe cuando ya se conoce el estado del permiso.
   bool _routerListo = false;
@@ -45,12 +47,18 @@ class _MiLectorAppState extends ConsumerState<MiLectorApp>
           if (!_routerListo) return;
           ref.read(routerProvider).push(Rutas.archivoRecibido, extra: archivo);
         });
+    // Trae lo de otros dispositivos poco después de arrancar, sin competir
+    // con la carga de la biblioteca.
+    _sincronizacionInicial = Timer(const Duration(seconds: 5), () {
+      unawaited(ref.read(controlSincronizacionProvider.notifier).automatica());
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _suscripcionArchivos?.cancel();
+    _sincronizacionInicial?.cancel();
     super.dispose();
   }
 
@@ -60,6 +68,7 @@ class _MiLectorAppState extends ConsumerState<MiLectorApp>
     if (state == AppLifecycleState.resumed) {
       ref.read(accesoProvider.notifier).comprobarPermiso();
     }
+    ref.read(controlSincronizacionProvider.notifier).alCambiarCiclo(state);
   }
 
   @override

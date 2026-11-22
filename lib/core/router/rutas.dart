@@ -14,6 +14,9 @@ abstract final class Rutas {
   /// Exportar e importar la copia de seguridad (subruta de [ajustes]).
   static const respaldo = '$ajustes/respaldo';
 
+  /// Cuenta de Google y sincronización (subruta de [ajustes]).
+  static const sincronizacion = '$ajustes/sincronizacion';
+
   /// Ficha de un libro: portada, datos, seguimiento y acciones. Con
   /// [desdeLector] "Abrir" vuelve al lector en vez de abrir otro.
   static const libroPatron = '/libro/:id';

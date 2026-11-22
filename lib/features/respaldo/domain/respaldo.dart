@@ -471,18 +471,29 @@ class Respaldo {
 // ---------------------------------------------------------------------------
 // Combinar
 
+/// Si el dato entrante (cambiado a la hora [entrante]) sustituye al local
+/// (cambiado a la hora [local]).
+bool _ganaEntrante(int entrante, int local, bool empateGanaEntrante) =>
+    empateGanaEntrante ? entrante >= local : entrante > local;
+
 /// Combina dos versiones de los datos del mismo libro. [local] es la que
-/// ya hay en el dispositivo: gana los empates y aporta ruta y título.
+/// ya hay en el dispositivo: aporta ruta y título y gana los empates, salvo
+/// con [empateGanaEntrante] (la sincronización da la razón a la nube para
+/// que todos los dispositivos lleguen al mismo resultado).
 /// [borrados] son las marcas de borrado de los dos lados ya unidas.
 LibroRespaldo combinarLibro(
   LibroRespaldo local,
   LibroRespaldo entrante,
-  MapaBorrados borrados,
-) {
+  MapaBorrados borrados, {
+  bool empateGanaEntrante = false,
+}) {
+  bool gana(int entrante, int local) =>
+      _ganaEntrante(entrante, local, empateGanaEntrante);
+
   final campos = <String, Object?>{};
   final marcas = <String, int>{};
   for (final campo in CamposLibro.todos) {
-    final ganaEntrante = entrante.marca(campo) > local.marca(campo);
+    final ganaEntrante = gana(entrante.marca(campo), local.marca(campo));
     final origen = ganaEntrante ? entrante : local;
     campos[campo] = origen.campos[campo];
     if (origen.marcas.containsKey(campo)) marcas[campo] = origen.marca(campo);
@@ -497,7 +508,7 @@ LibroRespaldo combinarLibro(
   };
 
   final progreso = switch ((local.progreso, entrante.progreso)) {
-    (final a?, final b?) => b.actualizadoMs > a.actualizadoMs ? b : a,
+    (final a?, final b?) => gana(b.actualizadoMs, a.actualizadoMs) ? b : a,
     (final a, final b) => a ?? b,
   };
 
@@ -507,6 +518,7 @@ LibroRespaldo combinarLibro(
     uuid: (p) => p.uuid,
     actualizado: (p) => p.actualizadoMs,
     borrado: (p) => borrados[(TablasBorrado.periodos, p.uuid)],
+    gana: gana,
   );
 
   final anotaciones = _combinarPorUuid(
@@ -515,6 +527,7 @@ LibroRespaldo combinarLibro(
     uuid: (a) => a.uuid,
     actualizado: (a) => a.actualizadoMs,
     borrado: (a) => borrados[(TablasBorrado.anotaciones, a.uuid)],
+    gana: gana,
   );
 
   // Una sesión solo crece mientras se lee: la copia con más segundos es
@@ -524,7 +537,9 @@ LibroRespaldo combinarLibro(
   };
   for (final s in entrante.sesiones) {
     final actual = sesiones[s.uuid];
-    if (actual == null || s.segundos > actual.segundos) sesiones[s.uuid] = s;
+    if (actual == null || gana(s.segundos, actual.segundos)) {
+      sesiones[s.uuid] = s;
+    }
   }
 
   return LibroRespaldo(
@@ -543,7 +558,7 @@ LibroRespaldo combinarLibro(
 }
 
 /// Une dos listas por uuid: de cada elemento queda la copia cambiada más
-/// recientemente (en empate, la local) y desaparece si su borrado es
+/// recientemente (el empate lo decide [gana]) y desaparece si su borrado es
 /// posterior.
 List<T> _combinarPorUuid<T>(
   List<T> local,
@@ -551,11 +566,12 @@ List<T> _combinarPorUuid<T>(
   required String Function(T) uuid,
   required int Function(T) actualizado,
   required int? Function(T) borrado,
+  required bool Function(int entrante, int local) gana,
 }) {
   final porUuid = <String, T>{for (final e in local) uuid(e): e};
   for (final e in entrante) {
     final actual = porUuid[uuid(e)];
-    if (actual == null || actualizado(e) > actualizado(actual)) {
+    if (actual == null || gana(actualizado(e), actualizado(actual))) {
       porUuid[uuid(e)] = e;
     }
   }
@@ -567,10 +583,14 @@ List<T> _combinarPorUuid<T>(
 
 /// Un libro solo puede tener un período en curso (lo exige la base de
 /// datos). Si al combinar quedan varios, son la misma lectura empezada en
-/// dos dispositivos: se queda el que empezó antes.
+/// dos dispositivos: se queda el que empezó antes (si empezaron a la vez,
+/// el de menor uuid, para que el resultado no dependa del orden).
 List<PeriodoRespaldo> _unSoloPeriodoAbierto(List<PeriodoRespaldo> periodos) {
   final abiertos = periodos.where((p) => p.abierto).toList()
-    ..sort((a, b) => a.inicioMs.compareTo(b.inicioMs));
+    ..sort((a, b) {
+      final porInicio = a.inicioMs.compareTo(b.inicioMs);
+      return porInicio != 0 ? porInicio : a.uuid.compareTo(b.uuid);
+    });
   if (abiertos.length <= 1) return periodos;
   final descartados = abiertos.skip(1).map((p) => p.uuid).toSet();
   return [
@@ -599,17 +619,24 @@ List<ColeccionRespaldo> combinarColecciones(
   ];
 }
 
-/// Une las metas anuales: gana la cambiada más recientemente y desaparece
-/// la que se quitó después.
+/// Une las metas anuales: gana la cambiada más recientemente (en empate,
+/// la local, salvo con [empateGanaEntrante]) y desaparece la que se quitó
+/// después.
 List<MetaRespaldo> combinarMetas(
   List<MetaRespaldo> local,
   List<MetaRespaldo> entrante,
-  MapaBorrados borrados,
-) {
+  MapaBorrados borrados, {
+  bool empateGanaEntrante = false,
+}) {
   final porAnio = <int, MetaRespaldo>{for (final m in local) m.anio: m};
   for (final m in entrante) {
     final actual = porAnio[m.anio];
-    if (actual == null || m.actualizadoMs > actual.actualizadoMs) {
+    if (actual == null ||
+        _ganaEntrante(
+          m.actualizadoMs,
+          actual.actualizadoMs,
+          empateGanaEntrante,
+        )) {
       porAnio[m.anio] = m;
     }
   }

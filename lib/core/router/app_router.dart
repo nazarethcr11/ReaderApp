@@ -14,6 +14,7 @@ import '../../features/seguimiento/presentation/estadisticas_screen.dart';
 import '../../features/reader/presentation/lector_screen.dart';
 import '../../features/respaldo/presentation/respaldo_screen.dart';
 import '../../features/settings/presentation/ajustes_screen.dart';
+import '../../features/sincronizacion/presentation/sincronizacion_screen.dart';
 import '../storage/acceso_almacenamiento.dart';
 import '../storage/archivo_recibido.dart';
 import '../storage/plataforma_android.dart';
@@ -147,6 +148,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'respaldo',
                     builder: (context, state) => const RespaldoScreen(),
+                  ),
+                  GoRoute(
+                    path: 'sincronizacion',
+                    builder: (context, state) => const SincronizacionScreen(),
                   ),
                 ],
               ),
