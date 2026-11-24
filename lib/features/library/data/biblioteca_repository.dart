@@ -380,6 +380,13 @@ class BibliotecaRepository {
     );
   }
 
+  /// El libro registrado con esa ruta (incluidos quitados y no disponibles).
+  Future<Libro?> libroPorRuta(String ruta) {
+    return (_db.select(
+      _db.libros,
+    )..where((l) => l.ruta.equals(ruta))).getSingleOrNull();
+  }
+
   Future<Libro?> obtenerLibro(int id) {
     return (_db.select(
       _db.libros,

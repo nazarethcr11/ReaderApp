@@ -179,6 +179,12 @@ class AjustesScreen extends ConsumerWidget {
             onTap: () => context.push(Rutas.sincronizacion),
           ),
           ListTile(
+            leading: const Icon(Icons.translate),
+            title: const Text('Traducciones'),
+            subtitle: const Text('Libros enviados a traducir al español'),
+            onTap: () => context.push(Rutas.traducciones),
+          ),
+          ListTile(
             leading: const Icon(Icons.backup_outlined),
             title: const Text('Copia de seguridad'),
             subtitle: const Text(

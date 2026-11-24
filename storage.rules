@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Reglas de Firebase Storage (bucket milector-7a770.firebasestorage.app). Hoy solo lo
+// usa el traductor de EPUB (epub-translator-api); deben coincidir con su storage.rules.
+// Desplegar con: firebase deploy --only storage
+//
+// El backend (Admin SDK) no pasa por estas reglas: escribe translated/ y checkpoints/.
+// Cualquier ruta que no aparezca aquí (checkpoints/, por ejemplo) queda cerrada.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // EPUB originales: cada usuario sube, lee y borra solo los suyos.
+    // Sin condición de tamaño: el SDK de Android empieza las subidas reanudables sin
+    // declarar el tamaño (request.resource.size no existe y la regla fallaría). El
+    // límite de 100 MB lo aplican la app antes de subir y el backend antes de traducir
+    // (MAX_EPUB_BYTES), y el bucket borra las subidas de más de 2 días.
+    match /uploads/{uid}/{fileName} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && fileName.matches('[A-Za-z0-9_-]{1,128}[.]epub')
+        && request.resource.contentType in ['application/epub+zip', 'application/octet-stream'];
+      allow update: if false;
+    }
+
+    // Traducciones: cada usuario lee solo las suyas; solo el backend escribe.
+    match /translated/{uid}/{fileName} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

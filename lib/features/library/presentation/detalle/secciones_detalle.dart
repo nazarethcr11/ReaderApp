@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/formats/formato_libro.dart';
 import '../../../../core/router/rutas.dart';
 import '../../../../core/storage/plataforma_android.dart';
 import '../../../../core/utils/formato.dart';
@@ -673,6 +674,14 @@ class SeccionAcciones extends ConsumerWidget {
             if (!ok) _avisar(mensajes, 'No se pudo compartir el archivo.');
           },
         ),
+        if (libro.formato == FormatoLibro.epub)
+          ListTile(
+            leading: const Icon(Icons.translate),
+            title: const Text('Traducir al español'),
+            subtitle: const Text('Crea una copia traducida, «… (ES)»'),
+            enabled: disponible,
+            onTap: () => context.push(Rutas.traducir(libro.id)),
+          ),
         ListTile(
           leading: const Icon(Icons.collections_bookmark_outlined),
           title: const Text('Mover a colección'),

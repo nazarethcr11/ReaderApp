@@ -33,6 +33,28 @@ service cloud.firestore {
       allow create, update: if esSuyo(uid) && escrituraValida();
     }
 
+    // --- epub-translator-api (traductor de EPUB) -------------------------------------
+    // El backend usa el Admin SDK, que no pasa por estas reglas: es el único que escribe.
+    // Deben coincidir con el firestore.rules del traductor: este archivo es el que se
+    // publica (una sola regla por base de datos).
+
+    // Trabajos de traducción: cada usuario lee solo los suyos (también en consultas,
+    // siempre que filtren por uid == su uid). Nadie escribe desde el cliente.
+    match /jobs/{jobId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Contador mensual de caracteres enviados a Google: solo el backend.
+    match /usage/{month} {
+      allow read, write: if false;
+    }
+
+    // Trabajos en curso por usuario (límite de concurrencia): solo el backend.
+    match /translatorUsers/{uid} {
+      allow read, write: if false;
+    }
+
     // Todo lo demás queda cerrado.
   }
 }

@@ -11,6 +11,7 @@ import 'core/storage/plataforma_android.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/presentation/modo_tema_provider.dart';
 import 'features/sincronizacion/presentation/control_sincronizacion.dart';
+import 'features/traduccion/presentation/control_traducciones.dart';
 
 /// La app solo está en español: fechas, selectores de fecha y textos internos
 /// de Material (tooltips, "Atrás"…) salen en español aunque el sistema esté
@@ -51,6 +52,9 @@ class _MiLectorAppState extends ConsumerState<MiLectorApp>
     // con la carga de la biblioteca.
     _sincronizacionInicial = Timer(const Duration(seconds: 5), () {
       unawaited(ref.read(controlSincronizacionProvider.notifier).automatica());
+      // Traducciones que seguían en curso al cerrar la app (si no hay
+      // ninguna pendiente, no carga Firebase).
+      unawaited(ref.read(controlTraduccionesProvider.notifier).reanudar());
     });
   }
 
@@ -69,6 +73,7 @@ class _MiLectorAppState extends ConsumerState<MiLectorApp>
       ref.read(accesoProvider.notifier).comprobarPermiso();
     }
     ref.read(controlSincronizacionProvider.notifier).alCambiarCiclo(state);
+    ref.read(controlTraduccionesProvider.notifier).alCambiarCiclo(state);
   }
 
   @override

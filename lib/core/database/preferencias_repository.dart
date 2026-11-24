@@ -50,6 +50,10 @@ abstract final class ClavesPreferencias {
   /// Hora local (ms) de la última sincronización completa.
   static const sincUltimaMs = 'sinc_ultima_ms';
 
+  /// Traducciones en curso (JSON, ver features/traduccion): para retomarlas
+  /// si la app se cierra antes de que terminen. No viaja en la copia.
+  static const traduccionesPendientes = 'traducciones_pendientes';
+
   static const todasSincronizacion = [
     sincUid,
     sincHuellas,

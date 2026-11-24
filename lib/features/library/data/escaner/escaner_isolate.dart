@@ -26,8 +26,6 @@ final _sep = Platform.pathSeparator;
 class _Escaner {
   _Escaner(this.peticion);
 
-  /// Bytes del principio y del final que entran en el hash parcial.
-  static const _tamanoExtremo = 64 * 1024;
   static const _tamanoLote = 10;
   static const _msEntreAvisos = 120;
 
@@ -145,67 +143,24 @@ class _Escaner {
         return;
       }
 
-      final (cabecera, cola) = _leerExtremos(archivo, tamano);
-      final formato = DetectorFormato.validar(porNombre, cabecera);
-      if (formato == null) return; // La extensión no coincide con el contenido.
+      final escaneado = _describir(
+        archivo,
+        nombre,
+        porNombre,
+        tamano,
+        modificadoMs,
+        peticion.directorioPortadas,
+      );
+      // Null: la extensión no coincide con el contenido.
+      if (escaneado == null) return;
 
       _vistos.add(ruta);
       _libros++;
       _nuevos++;
-
-      final hash = sha1.convert([
-        ...cabecera,
-        ...cola,
-        ...utf8.encode('$tamano'),
-      ]).toString();
-      final metadatos = ExtractorMetadatos.extraer(ruta, formato, tamano);
-
-      String? rutaPortada;
-      final portada = metadatos.portada;
-      if (portada != null) {
-        final miniatura = ExtractorMetadatos.miniatura(portada);
-        if (miniatura != null) {
-          rutaPortada = '${peticion.directorioPortadas}/$hash.jpg';
-          File(rutaPortada).writeAsBytesSync(miniatura);
-        }
-      }
-
-      _lote.add(
-        ArchivoEscaneado(
-          ruta: ruta,
-          carpeta: archivo.parent.path,
-          nombreArchivo: nombre,
-          formato: formato,
-          tamano: tamano,
-          modificadoMs: modificadoMs,
-          hashParcial: hash,
-          titulo: metadatos.titulo ?? DetectorFormato.tituloDesdeNombre(nombre),
-          autor: metadatos.autor,
-          rutaPortada: rutaPortada,
-          portadaPendiente: formato == FormatoLibro.pdf,
-        ),
-      );
+      _lote.add(escaneado);
       if (_lote.length >= _tamanoLote) _enviarLote();
     } on FileSystemException {
       // Archivo ilegible o borrado mientras se escaneaba: se ignora.
-    }
-  }
-
-  /// Primeros y últimos 64 KB. En archivos pequeños la cola queda vacía.
-  (Uint8List cabecera, Uint8List cola) _leerExtremos(File archivo, int tamano) {
-    final acceso = archivo.openSync();
-    try {
-      final cabecera = acceso.readSync(
-        tamano < _tamanoExtremo ? tamano : _tamanoExtremo,
-      );
-      if (tamano <= _tamanoExtremo) return (cabecera, Uint8List(0));
-      final inicioCola = tamano - _tamanoExtremo;
-      acceso.setPositionSync(
-        inicioCola < _tamanoExtremo ? _tamanoExtremo : inicioCola,
-      );
-      return (cabecera, acceso.readSync(_tamanoExtremo));
-    } finally {
-      acceso.closeSync();
     }
   }
 
@@ -229,4 +184,94 @@ class _Escaner {
 
   static String _nombre(String ruta) =>
       ruta.substring(ruta.lastIndexOf(_sep) + 1);
+}
+
+/// Prepara la fila de un archivo de libro: comprueba el formato por la
+/// cabecera, calcula el hash parcial y extrae metadatos y portada (la
+/// miniatura va a [directorioPortadas], que debe existir). Null si no es un
+/// libro o si el contenido no coincide con la extensión. Lo usan el escáner y
+/// la importación de libros traducidos. Lanza [FileSystemException].
+ArchivoEscaneado? describirArchivo(
+  File archivo, {
+  required String directorioPortadas,
+}) {
+  final nombre = _Escaner._nombre(archivo.path);
+  final porNombre = DetectorFormato.porNombre(nombre);
+  if (porNombre == null) return null;
+  final info = archivo.statSync();
+  if (info.size <= 0) return null;
+  return _describir(
+    archivo,
+    nombre,
+    porNombre,
+    info.size,
+    info.modified.millisecondsSinceEpoch,
+    directorioPortadas,
+  );
+}
+
+ArchivoEscaneado? _describir(
+  File archivo,
+  String nombre,
+  FormatoLibro porNombre,
+  int tamano,
+  int modificadoMs,
+  String directorioPortadas,
+) {
+  final (cabecera, cola) = _leerExtremos(archivo, tamano);
+  final formato = DetectorFormato.validar(porNombre, cabecera);
+  if (formato == null) return null;
+
+  final ruta = archivo.path;
+  final hash = sha1.convert([
+    ...cabecera,
+    ...cola,
+    ...utf8.encode('$tamano'),
+  ]).toString();
+  final metadatos = ExtractorMetadatos.extraer(ruta, formato, tamano);
+
+  String? rutaPortada;
+  final portada = metadatos.portada;
+  if (portada != null) {
+    final miniatura = ExtractorMetadatos.miniatura(portada);
+    if (miniatura != null) {
+      rutaPortada = '$directorioPortadas/$hash.jpg';
+      File(rutaPortada).writeAsBytesSync(miniatura);
+    }
+  }
+
+  return ArchivoEscaneado(
+    ruta: ruta,
+    carpeta: archivo.parent.path,
+    nombreArchivo: nombre,
+    formato: formato,
+    tamano: tamano,
+    modificadoMs: modificadoMs,
+    hashParcial: hash,
+    titulo: metadatos.titulo ?? DetectorFormato.tituloDesdeNombre(nombre),
+    autor: metadatos.autor,
+    rutaPortada: rutaPortada,
+    portadaPendiente: formato == FormatoLibro.pdf,
+  );
+}
+
+/// Bytes del principio y del final que entran en el hash parcial.
+const _tamanoExtremo = 64 * 1024;
+
+/// Primeros y últimos 64 KB. En archivos pequeños la cola queda vacía.
+(Uint8List cabecera, Uint8List cola) _leerExtremos(File archivo, int tamano) {
+  final acceso = archivo.openSync();
+  try {
+    final cabecera = acceso.readSync(
+      tamano < _tamanoExtremo ? tamano : _tamanoExtremo,
+    );
+    if (tamano <= _tamanoExtremo) return (cabecera, Uint8List(0));
+    final inicioCola = tamano - _tamanoExtremo;
+    acceso.setPositionSync(
+      inicioCola < _tamanoExtremo ? _tamanoExtremo : inicioCola,
+    );
+    return (cabecera, acceso.readSync(_tamanoExtremo));
+  } finally {
+    acceso.closeSync();
+  }
 }

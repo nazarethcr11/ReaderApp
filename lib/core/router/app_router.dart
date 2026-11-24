@@ -15,6 +15,9 @@ import '../../features/reader/presentation/lector_screen.dart';
 import '../../features/respaldo/presentation/respaldo_screen.dart';
 import '../../features/settings/presentation/ajustes_screen.dart';
 import '../../features/sincronizacion/presentation/sincronizacion_screen.dart';
+import '../../features/traduccion/presentation/traduccion_screen.dart';
+import '../../features/traduccion/presentation/traducciones_screen.dart';
+import '../../features/traduccion/presentation/traducir_screen.dart';
 import '../storage/acceso_almacenamiento.dart';
 import '../storage/archivo_recibido.dart';
 import '../storage/plataforma_android.dart';
@@ -90,6 +93,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           desdeLector: state.uri.queryParameters['desde'] == 'lector',
         ),
       ),
+      GoRoute(
+        path: Rutas.traducirPatron,
+        builder: (context, state) => TraducirScreen(
+          libroId: int.tryParse(state.pathParameters['id']!) ?? -1,
+        ),
+      ),
+      GoRoute(
+        path: Rutas.traduccionPatron,
+        builder: (context, state) =>
+            TraduccionScreen(jobId: state.pathParameters['jobId']!),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             ShellPrincipal(navigationShell: navigationShell),
@@ -152,6 +166,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'sincronizacion',
                     builder: (context, state) => const SincronizacionScreen(),
+                  ),
+                  GoRoute(
+                    path: 'traducciones',
+                    builder: (context, state) => const TraduccionesScreen(),
                   ),
                 ],
               ),
