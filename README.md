@@ -78,7 +78,7 @@ sequenceDiagram
     App->>FB: Descarga el libro
 ```
 
-El servidor es un proyecto propio, `epub-translator-api`, hecho con Python y FastAPI. Como cada traducción tiene un costo, el servicio publicado solo acepta cuentas autorizadas.
+El servidor es un proyecto propio, [`epub-translator-api`](https://github.com/nazarethcr11/epub-translator-api), hecho con Python y FastAPI. Como cada traducción tiene un costo, el servicio publicado solo acepta cuentas autorizadas.
 
 ## Arquitectura
 
@@ -147,7 +147,7 @@ Con esto funcionan la biblioteca, los lectores, las estadísticas y las copias d
    firebase deploy --only firestore:rules,storage --project TU_PROYECTO
    ```
 
-4. Para traducir, despliega `epub-translator-api` e indica su dirección:
+4. Para traducir, despliega [`epub-translator-api`](https://github.com/nazarethcr11/epub-translator-api) e indica su dirección:
 
    ```bash
    flutter run --dart-define=URL_TRADUCTOR=https://tu-servicio.run.app
