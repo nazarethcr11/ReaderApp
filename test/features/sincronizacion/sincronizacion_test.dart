@@ -233,22 +233,23 @@ void main() {
     () async {
       await insertarLibro(a.db, 'Dune', hash: 'h1');
       await insertarLibro(b.db, 'Dune', hash: 'h1');
-      // Con la marca en la misma sentencia, los disparadores no ponen la hora:
-      // los dos datos quedan con hora 0, como los de antes de la v8.
-      await a.escribir(
-        'h1',
-        const LibrosCompanion(
-          estado: Value(EstadoLectura.terminado),
-          marcas: Value('{}'),
-        ),
-      );
-      await b.escribir(
-        'h1',
-        const LibrosCompanion(
-          estado: Value(EstadoLectura.leyendo),
-          marcas: Value('{}'),
-        ),
-      );
+      // Los disparadores ponen la hora al cambiar el estado. Se quita después,
+      // en otra sentencia: los dos datos quedan sin marca (hora 0), como los
+      // de antes de la v8.
+      for (final (dispositivo, estado) in [
+        (a, EstadoLectura.terminado),
+        (b, EstadoLectura.leyendo),
+      ]) {
+        await dispositivo.escribir(
+          'h1',
+          LibrosCompanion(estado: Value(estado)),
+        );
+        await dispositivo.escribir(
+          'h1',
+          const LibrosCompanion(marcas: Value('{}')),
+        );
+        expect((await dispositivo.libro('h1')).marcas, '{}');
+      }
 
       await hastaConverger();
       // Gana el primero que llegó a la nube.
@@ -256,6 +257,45 @@ void main() {
       expect((await b.libro('h1')).estado, EstadoLectura.terminado);
     },
   );
+
+  test('recibir un dato sin marca no lo hace pasar por reciente', () async {
+    final c = Dispositivo(carpeta, 'c');
+    addTearDown(c.db.close);
+    for (final (dispositivo, estado) in [
+      (a, EstadoLectura.terminado),
+      (b, EstadoLectura.leyendo),
+    ]) {
+      await insertarLibro(dispositivo.db, 'Dune', hash: 'h1');
+      await dispositivo.escribir('h1', LibrosCompanion(estado: Value(estado)));
+      await dispositivo.escribir(
+        'h1',
+        const LibrosCompanion(marcas: Value('{}')),
+      );
+    }
+    // C cambió el estado hace tiempo y todavía no se sincronizó.
+    await insertarLibro(c.db, 'Dune', hash: 'h1');
+    await c.escribir(
+      'h1',
+      const LibrosCompanion(
+        estado: Value(EstadoLectura.porLeer),
+        marcas: Value('{"estado":1000}'),
+      ),
+    );
+
+    await a.sincronizar(nube);
+    await b.sincronizar(nube);
+    await b.sincronizar(nube);
+    final enB = await b.libro('h1');
+    expect(enB.estado, EstadoLectura.terminado);
+    expect(enB.marcas, '{}', reason: 'conserva la hora 0 de la nube');
+
+    // El único cambio con hora es el de C, así que gana en todos.
+    await c.sincronizar(nube);
+    await hastaConverger();
+    for (final dispositivo in [a, b, c]) {
+      expect((await dispositivo.libro('h1')).estado, EstadoLectura.porLeer);
+    }
+  });
 
   test('un libro que B no tiene queda pendiente y no se reenvía', () async {
     await insertarLibro(a.db, 'Solo en A', hash: 'h1');

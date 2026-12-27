@@ -193,7 +193,7 @@ class _BuscarDatosScreenState extends ConsumerState<BuscarDatosScreen> {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'Datos de Open Library y Google Books.',
+                  'Datos de Open Library, Google Books y Wikidata.',
                   style: gris,
                   textAlign: TextAlign.center,
                 ),

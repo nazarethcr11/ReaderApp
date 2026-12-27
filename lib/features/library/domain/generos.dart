@@ -18,7 +18,7 @@ class Genero {
 }
 
 /// Como mucho tantos géneros por libro.
-const maximoGenerosPorLibro = 4;
+const maximoGenerosPorLibro = 6;
 
 /// Si ningún género encaja pero los temas dicen que es ficción.
 const generoFiccion = 'Ficción literaria';
@@ -46,7 +46,7 @@ const catalogoGeneros = <Genero>[
     'Romance',
     [
       'romance', 'love stories', 'love story', 'romantica', //
-      'novela romantica', 'romantic suspense',
+      'novela romantica', 'romantic suspense', 'romantic comedy',
     ],
     excepto: ['languages', 'philology'],
   ),
@@ -63,18 +63,38 @@ const catalogoGeneros = <Genero>[
     ],
     excepto: ['true crime'],
   ),
-  Genero('Terror', [
-    'horror', 'terror', 'ghost stories', 'ghosts', 'vampires', 'zombies', //
-    'supernatural', 'paranormal',
-  ]),
+  // "Romance / Paranormal" es romance con fantasmas o vampiros, no terror.
+  Genero(
+    'Terror',
+    [
+      'horror', 'terror', 'ghost stories', 'ghosts', 'vampires', 'zombies', //
+      'supernatural', 'paranormal',
+    ],
+    excepto: ['romance'],
+  ),
   Genero('Aventura', [
     'adventure', 'adventures', 'aventura', 'aventuras', 'sea stories', //
     'survival', 'pirates',
   ]),
   Genero(generoFiccion, [
     'literary fiction', 'fiction literary', 'psychological fiction', //
-    'fiction psychological', 'domestic fiction', 'novela contemporanea',
-    'narrativa',
+    'fiction psychological', 'domestic fiction', 'narrativa',
+  ]),
+  // Solo en libros de ficción (ver [_generosSoloFiccion]).
+  Genero(
+    'Contemporánea',
+    [
+      'contemporary', 'contemporary fiction', 'fiction contemporary', //
+      'contemporanea', 'contemporaneo', 'novela contemporanea',
+      'literatura contemporanea', 'ficcion contemporanea',
+    ],
+    excepto: ['history', 'historia', 'art', 'arte', 'music', 'philosophy'],
+  ),
+  Genero('LGBTQ+', [
+    'lgbt', 'lgbtq', 'lgbtqia', 'lgbti', 'gay', 'gays', 'gay men', //
+    'lesbian', 'lesbians', 'lesbianas', 'queer', 'bisexual', 'bisexuals',
+    'bisexuality', 'transgender', 'transgender people', 'homosexuality',
+    'homosexualidad',
   ]),
   Genero('Clásicos', [
     'classics', 'classic literature', 'clasicos', 'literatura clasica', //
@@ -219,6 +239,10 @@ const generosNoFiccion = {
   'Cocina',
 };
 
+/// Géneros que solo se asignan a un libro de ficción: "Contemporary" en un
+/// ensayo habla de la época, no de que sea narrativa contemporánea.
+const _generosSoloFiccion = {'Contemporánea'};
+
 /// Temas que dicen que el libro es ficción.
 const _clavesFiccion = ['fiction', 'ficcion', 'novela', 'novels'];
 
@@ -237,6 +261,7 @@ List<String> generosDesdeTemas(
   final apoyos = <int, int>{};
   for (final (indice, genero) in catalogoGeneros.indexed) {
     if (esFiccion && generosNoFiccion.contains(genero.nombre)) continue;
+    if (!esFiccion && _generosSoloFiccion.contains(genero.nombre)) continue;
     var veces = 0;
     for (final tema in normalizados) {
       if (genero.excepto.any((e) => _contiene(tema, e))) continue;

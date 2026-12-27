@@ -27,8 +27,12 @@ class CandidatoLibro {
     this.urlMiniatura,
     this.temas = const [],
     this.claveObra,
+    this.idVolumen,
     this.isbns = const [],
   });
+
+  /// Id del volumen en Google Books, para pedir su ficha completa.
+  final String? idVolumen;
 
   final FuenteDatos fuente;
   final String titulo;
@@ -97,6 +101,13 @@ String? buscarIsbn(String texto) {
   return null;
 }
 
+/// Última palabra de [autor] (normalmente el apellido), en minúsculas y sin
+/// acentos; vacío si no tiene ninguna de más de una letra.
+String apellidoDe(String autor) =>
+    normalizarBusqueda(autor)
+        .split(RegExp(r'[\s,.]+'))
+        .lastWhere((p) => p.length > 1, orElse: () => '');
+
 /// Título comparable: sin subtítulo, sin acentos ni signos.
 String _claveTitulo(String titulo) =>
     normalizarBusqueda(titulo.split(RegExp(r'[:(\[]')).first)
@@ -117,25 +128,24 @@ CandidatoLibro? elegirCandidato(
       if (c.isbns.contains(isbn)) return c;
     }
   }
-  final titulo = _claveTitulo(consulta.titulo);
-  if (titulo.isEmpty) return null;
-  final apellido = consulta.autor == null
-      ? null
-      : normalizarBusqueda(consulta.autor!)
-            .split(RegExp(r'[\s,.]+'))
-            .lastWhere((p) => p.length > 1, orElse: () => '');
   for (final c in candidatos) {
-    final suyo = _claveTitulo(c.titulo);
-    if (suyo.isEmpty) continue;
-    final mismoTitulo =
-        suyo == titulo ||
-        suyo.startsWith('$titulo ') ||
-        titulo.startsWith('$suyo ');
-    if (!mismoTitulo) continue;
-    if (apellido != null && apellido.isNotEmpty && c.autor != null) {
-      if (!normalizarBusqueda(c.autor!).contains(apellido)) continue;
-    }
-    return c;
+    if (esElMismoLibro(consulta.titulo, consulta.autor, c)) return c;
   }
   return null;
+}
+
+/// Si [c] es (otra edición de) el libro de [titulo] y [autor]: mismo título
+/// sin subtítulo y, si se conoce el autor, su apellido también.
+bool esElMismoLibro(String titulo, String? autor, CandidatoLibro c) {
+  final clave = _claveTitulo(titulo);
+  final suyo = _claveTitulo(c.titulo);
+  if (clave.isEmpty || suyo.isEmpty) return false;
+  final mismoTitulo =
+      suyo == clave || suyo.startsWith('$clave ') || clave.startsWith('$suyo ');
+  if (!mismoTitulo) return false;
+  final apellido = autor == null ? '' : apellidoDe(autor);
+  if (apellido.isNotEmpty && c.autor != null) {
+    return normalizarBusqueda(c.autor!).contains(apellido);
+  }
+  return true;
 }

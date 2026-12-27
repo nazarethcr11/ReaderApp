@@ -61,6 +61,7 @@ class ServicioDatosEnLinea {
     required this.cliente,
     required this.openLibrary,
     required this.googleBooks,
+    required this.wikidata,
     required this.db,
     required this.biblioteca,
     required this.categorias,
@@ -70,6 +71,7 @@ class ServicioDatosEnLinea {
   final ClienteWeb cliente;
   final OpenLibrary openLibrary;
   final GoogleBooks googleBooks;
+  final Wikidata wikidata;
   final AppDatabase db;
   final BibliotecaRepository biblioteca;
   final CategoriasRepository categorias;
@@ -127,9 +129,41 @@ class ServicioDatosEnLinea {
     return const [];
   }
 
+  /// Como mucho tantas fichas de Google Books por libro.
+  static const maximoEdicionesGoogle = 3;
+
+  /// Categorías completas de las ediciones del mismo libro en Google Books
+  /// (cada edición tiene las suyas). Sin clave de API o sin red, vacío.
+  Future<List<String>> _categoriasDeEdiciones(CandidatoLibro candidato) async {
+    final ediciones = <String>{?candidato.idVolumen};
+    try {
+      for (final c in await googleBooks.buscar(
+        titulo: candidato.titulo,
+        autor: candidato.autor,
+      )) {
+        if (c.idVolumen case final id?
+            when esElMismoLibro(candidato.titulo, candidato.autor, c)) {
+          ediciones.add(id);
+        }
+      }
+    } on FalloRed {
+      // Basta con la del propio candidato, si la hay.
+    }
+    final categorias = <String>[];
+    for (final id in ediciones.take(maximoEdicionesGoogle)) {
+      try {
+        categorias.addAll(await googleBooks.categoriasDeVolumen(id));
+      } on FalloRed {
+        // Sin la ficha de esta edición.
+      }
+    }
+    return categorias;
+  }
+
   /// Géneros del catálogo para [candidato]: sus temas, los de su obra en Open
-  /// Library y, si con eso no se reconoce nada, las categorías de Google
-  /// Books para su ISBN. Sin conexión devuelve lo que pueda.
+  /// Library, los de Wikidata y las categorías completas de sus ediciones en
+  /// Google Books; si con eso no se reconoce nada, las de Google Books para
+  /// su ISBN. Sin conexión devuelve lo que pueda.
   Future<List<String>> generosDe(CandidatoLibro candidato) async {
     final temas = [...candidato.temas];
     final obra = candidato.claveObra;
@@ -140,6 +174,18 @@ class ServicioDatosEnLinea {
         // Con los temas de la búsqueda basta.
       }
     }
+    try {
+      temas.addAll(
+        await wikidata.generos(
+          claveObra: obra,
+          titulo: candidato.titulo,
+          autor: candidato.autor,
+        ),
+      );
+    } on FalloRed {
+      // Sin los géneros de Wikidata.
+    }
+    temas.addAll(await _categoriasDeEdiciones(candidato));
     var generos = generosDesdeTemas(temas);
     if (generos.isEmpty &&
         candidato.fuente == FuenteDatos.openLibrary &&
@@ -305,6 +351,10 @@ final openLibraryProvider = Provider<OpenLibrary>(
   (ref) => OpenLibrary(ref.watch(clienteWebProvider)),
 );
 
+final wikidataProvider = Provider<Wikidata>(
+  (ref) => Wikidata(ref.watch(clienteWebProvider)),
+);
+
 final googleBooksProvider = Provider<GoogleBooks>(
   (ref) => GoogleBooks(
     ref.watch(clienteWebProvider),
@@ -322,6 +372,7 @@ final servicioDatosEnLineaProvider = Provider<ServicioDatosEnLinea>(
     cliente: ref.watch(clienteWebProvider),
     openLibrary: ref.watch(openLibraryProvider),
     googleBooks: ref.watch(googleBooksProvider),
+    wikidata: ref.watch(wikidataProvider),
     db: ref.watch(appDatabaseProvider),
     biblioteca: ref.watch(bibliotecaRepositoryProvider),
     categorias: ref.watch(categoriasRepositoryProvider),

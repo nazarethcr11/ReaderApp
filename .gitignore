@@ -46,3 +46,15 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Notas de trabajo con Claude
+/CLAUDE.md
+/CLAUDE.local.md
+/.claude/
+
+# Configuración propia de Firebase (ver el README)
+/firebase.json
+/.firebaserc
+/.firebase/
+/android/app/google-services.json
+/lib/firebase_options.dart

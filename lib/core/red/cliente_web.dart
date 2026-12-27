@@ -60,6 +60,17 @@ class ClienteHttp implements ClienteWeb {
     return sha1.convert(utf8.encode(limpia.toString())).toString();
   }
 
+  /// El código o mensaje si [datos] es una respuesta de error (`{"error":
+  /// …}`, como las de Wikidata y Google); null si no lo es.
+  static String? errorDeRespuesta(Object? datos) {
+    if (datos is! Map || !datos.containsKey('error')) return null;
+    return switch (datos['error']) {
+      {'code': final Object codigo} => '$codigo',
+      final String mensaje => mensaje,
+      _ => 'desconocido',
+    };
+  }
+
   Future<File> _archivoCache(Uri uri) async =>
       File('${await directorioDatos()}/cache_web/${claveCache(uri)}.json');
 
@@ -69,7 +80,9 @@ class ClienteHttp implements ClienteWeb {
     try {
       if (await archivo.exists() &&
           DateTime.now().difference(await archivo.lastModified()) < vigencia) {
-        return jsonDecode(await archivo.readAsString());
+        final guardado = jsonDecode(await archivo.readAsString());
+        // Las versiones anteriores guardaban también los errores.
+        if (errorDeRespuesta(guardado) == null) return guardado;
       }
     } on Exception {
       // Caché ilegible: se vuelve a pedir.
@@ -82,6 +95,11 @@ class ClienteHttp implements ClienteWeb {
       datos = jsonDecode(utf8.decode(cuerpo));
     } on FormatException {
       throw const FalloRed('Respuesta no válida');
+    }
+    // Wikidata responde algunos errores con HTTP 200 ("Search is currently
+    // too busy"): son pasajeros y no se guardan.
+    if (errorDeRespuesta(datos) case final error?) {
+      throw FalloRed('Error del servidor: $error');
     }
     try {
       await archivo.parent.create(recursive: true);

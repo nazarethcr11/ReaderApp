@@ -714,8 +714,10 @@ class RespaldoRepository {
       Value<T> si<T>(String campo, T valor) =>
           cambiados.contains(campo) ? Value(valor) : const Value.absent();
 
-      // En la misma sentencia que los valores, para que los disparadores
-      // no pongan la hora de ahora (ver disparadores.drift).
+      // Los disparadores ponen la hora de ahora (ver disparadores.drift). Las
+      // marcas originales se escriben después, en otra sentencia: en la
+      // misma, si no cambian (dos datos de antes de la v8, con hora 0), el
+      // disparador no las distingue de un cambio del usuario.
       await (_db.update(_db.libros)..where((l) => l.id.equals(libroId))).write(
         LibrosCompanion(
           estado: si(
@@ -746,11 +748,12 @@ class RespaldoRepository {
           ultimaLectura: cambiaLectura
               ? Value(DateTime.fromMillisecondsSinceEpoch(ultimaLectura))
               : const Value.absent(),
-          marcas: cambiados.isEmpty
-              ? const Value.absent()
-              : Value(jsonEncode(despues.marcas)),
         ),
       );
+      if (cambiados.isNotEmpty) {
+        await (_db.update(_db.libros)..where((l) => l.id.equals(libroId)))
+            .write(LibrosCompanion(marcas: Value(jsonEncode(despues.marcas))));
+      }
       cambio = true;
     }
 

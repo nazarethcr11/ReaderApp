@@ -214,8 +214,8 @@ class AjustesScreen extends ConsumerWidget {
             title: const Text('Completar categorías automáticamente'),
             subtitle: const Text(
               'Para los libros que estás leyendo o has terminado y no tienen '
-              'categorías. Consulta Open Library y Google Books en segundo '
-              'plano.',
+              'categorías. Consulta Open Library, Google Books y Wikidata en '
+              'segundo plano.',
             ),
             value: autoCategorias,
             onChanged: (activo) async {
